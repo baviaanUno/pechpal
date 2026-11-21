@@ -15,3 +15,6 @@
 </head>
 <body class="<?= !empty($plain) ? 'bg-surface' : '' ?>">
 <div class="screen">
+<?php if ($flashMessage = flash()): ?>
+    <div class="flash alert alert-<?= e($flashMessage['type']) ?>" role="status"><?= e($flashMessage['message']) ?></div>
+<?php endif; ?>

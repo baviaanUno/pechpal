@@ -48,6 +48,28 @@ function csrf_check(): void
     }
 }
 
+/**
+ * Melding die één keer getoond wordt na een redirect.
+ * flash('Voertuig toegevoegd.')  -> bewaren
+ * flash()                        -> ophalen en wissen (gebeurt in templates/header.php)
+ */
+function flash(?string $message = null, string $type = 'success'): ?array
+{
+    if ($message !== null) {
+        $_SESSION['flash'] = ['message' => $message, 'type' => $type];
+        return null;
+    }
+    $flash = $_SESSION['flash'] ?? null;
+    unset($_SESSION['flash']);
+    return $flash;
+}
+
+/** '2027-03-14' -> '14/03/2027' */
+function fmt_date(?string $date): string
+{
+    return $date ? date('d/m/Y', strtotime($date)) : '';
+}
+
 function euro(float $n): string
 {
     return number_format($n, 2, ',', '.') . ' €';

@@ -14,5 +14,6 @@ session_start();
 require __DIR__ . '/db.php';
 require __DIR__ . '/helpers.php';
 require __DIR__ . '/auth.php';
+require __DIR__ . '/services/Vehicles.php';
 require __DIR__ . '/services/Membership.php';
 require __DIR__ . '/services/Calls.php';
