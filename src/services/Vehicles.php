@@ -1,9 +1,5 @@
 <?php
-/**
- * Voertuigen (stap 5 van het stappenplan, schermen K03, K04, K10).
- * Formulieren en controles gebruiken dezelfde lijsten, zodat niemand
- * via de ontwikkelaarstools een brommer, camion of bus kan toevoegen.
- */
+
 const VEHICLE_TYPES = [
     'personenwagen' => 'Personenwagen',
     'camper' => 'Camper / mobilhome',
@@ -20,9 +16,7 @@ const FUELS = [
 ];
 
 /**
- * Belgische nummerplaat opkuisen: '1 abc 123' -> '1-ABC-123'.
- * Aanvaardt het huidige formaat (1-ABC-123) en de oudere formaten (ABC-123, 123-ABC).
- * Geeft null bij een ongeldige plaat.
+ * Zorgt dat je alleen geldige nummerplaten kan ingeven als het niet geldig is geeft het null
  */
 function normalize_plate(string $raw): ?string
 {
@@ -126,7 +120,6 @@ function update_vehicle(PDO $pdo, int $vehicleId, int $customerId, array $clean)
 
 /**
  * Verwijderen mag enkel als het voertuig nooit een lidmaatschap had.
- * Anders zouden facturen en dossiers naar een onbestaand voertuig verwijzen.
  */
 function delete_vehicle(PDO $pdo, int $vehicleId, int $customerId): bool
 {
