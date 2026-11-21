@@ -1,0 +1,4 @@
+# Nooit PHP uitvoeren in de uploadmap
+<FilesMatch "\.(php|phtml|phar)$">
+    Require all denied
+</FilesMatch>

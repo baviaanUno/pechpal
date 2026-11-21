@@ -1,0 +1,17 @@
+# Lokale instellingen (wachtwoorden!) - kopieer config.example.php
+src/config.php
+
+# Geüploade foto's en handtekeningen
+public/uploads/*
+!public/uploads/.gitkeep
+!public/uploads/.htaccess
+
+# Editors en systeem
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Dependencies (als jullie later Composer/npm gebruiken)
+vendor/
+node_modules/
