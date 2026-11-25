@@ -14,3 +14,6 @@ define("BASE_URL", $config["base_url"]);
 // 3. Sessie starten (nodig voor inloggen later)
 session_set_cookie_params(["httponly" => true, "samesite" => "Lax"]);
 session_start();
+
+// 4. Hulpfuncties: e(), url(), redirect()
+include_once(__DIR__ . "/functions.php");
