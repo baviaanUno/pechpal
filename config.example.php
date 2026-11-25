@@ -1,0 +1,12 @@
+<?php
+// Kopieer naar config.php en vul je eigen gegevens in (config.php gaat niet naar GitHub).
+return [
+    "db" => [
+        "host" => "127.0.0.1",
+        "name" => "pechpal",
+        "user" => "root",
+        "pass" => "",
+    ],
+    // URL naar de projectmap, zonder slash op het einde (XAMPP: /pechpal)
+    "base_url" => "/pechpal",
+];
