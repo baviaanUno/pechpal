@@ -1,0 +1,4 @@
+# Deze bestanden zijn enkel voor PHP zelf, niet om in de browser te openen
+<FilesMatch "^(config|config\.example|bootstrap|functions)\.php$">
+    Require all denied
+</FilesMatch>
