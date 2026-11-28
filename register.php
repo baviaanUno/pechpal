@@ -3,11 +3,11 @@
 include_once(__DIR__ . "/bootstrap.php");
 
 use PechPal\Account;
+use PechPal\Auth;
 use PechPal\Csrf;
 use PechPal\Customer;
 
 $errors = [];
-$success = false;
 $old = ["firstname" => "", "lastname" => "", "email" => ""];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -28,7 +28,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     if (!$errors) {
         Customer::register($account, $customer);
-        $success = true; // inloggen en doorsturen komt in issue #5
+        Auth::login($account->getEmail(), post("password")); // meteen inloggen
+        redirect("/klant/home.php");
     }
 }
 
@@ -41,27 +42,23 @@ include_once(__DIR__ . "/templates/header.php");
     <h1>Account aanmaken</h1>
 </header>
 <main class="content">
-    <?php if ($success): ?>
-        <div class="alert alert-success">Welkom <?= e($customer->getFullName()) ?>, je account is aangemaakt.</div>
-    <?php else: ?>
-        <p class="muted">Word klant en krijg een jaar lang pechhulp voor je voertuig.</p>
+    <p class="muted">Word klant en krijg een jaar lang pechhulp voor je voertuig.</p>
 
-        <?php foreach ($errors as $error): ?>
-            <div class="alert alert-danger"><?= e($error) ?></div>
-        <?php endforeach; ?>
+    <?php foreach ($errors as $error): ?>
+        <div class="alert alert-danger"><?= e($error) ?></div>
+    <?php endforeach; ?>
 
-        <form method="post" class="stack">
-            <?= Csrf::field() ?>
-            <div class="row">
-                <label class="field">Voornaam<input class="input" name="firstname" value="<?= e($old["firstname"]) ?>" required></label>
-                <label class="field">Achternaam<input class="input" name="lastname" value="<?= e($old["lastname"]) ?>" required></label>
-            </div>
-            <label class="field">E-mail<input class="input" type="email" name="email" value="<?= e($old["email"]) ?>" required></label>
-            <label class="field">Wachtwoord<input class="input" type="password" name="password" minlength="8" required placeholder="Minstens 8 tekens"></label>
-            <label class="field">Herhaal wachtwoord<input class="input" type="password" name="password_repeat" minlength="8" required></label>
-            <div class="card card-orange small">Na registratie voeg je je voertuig toe en koop je een lidmaatschap van 200 € excl. btw per jaar.</div>
-            <button class="btn btn-primary" type="submit">Account aanmaken</button>
-        </form>
-    <?php endif; ?>
+    <form method="post" class="stack">
+        <?= Csrf::field() ?>
+        <div class="row">
+            <label class="field">Voornaam<input class="input" name="firstname" value="<?= e($old["firstname"]) ?>" required></label>
+            <label class="field">Achternaam<input class="input" name="lastname" value="<?= e($old["lastname"]) ?>" required></label>
+        </div>
+        <label class="field">E-mail<input class="input" type="email" name="email" value="<?= e($old["email"]) ?>" required></label>
+        <label class="field">Wachtwoord<input class="input" type="password" name="password" minlength="8" required placeholder="Minstens 8 tekens"></label>
+        <label class="field">Herhaal wachtwoord<input class="input" type="password" name="password_repeat" minlength="8" required></label>
+        <div class="card card-orange small">Na registratie voeg je je voertuig toe en koop je een lidmaatschap van 200 € excl. btw per jaar.</div>
+        <button class="btn btn-primary" type="submit">Account aanmaken</button>
+    </form>
 </main>
 <?php include_once(__DIR__ . "/templates/footer.php"); ?>
