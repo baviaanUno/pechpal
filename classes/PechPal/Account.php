@@ -49,6 +49,11 @@ class Account implements iSaveable
         return $this;
     }
 
+    public function checkPassword(string $password): bool
+    {
+        return password_verify($password, $this->passwordHash);
+    }
+
     public function getRole(): string
     {
         return $this->role;
@@ -74,5 +79,24 @@ class Account implements iSaveable
             $stmt = $conn->prepare("UPDATE accounts SET email = ?, password = ?, role = ? WHERE id = ?");
             $stmt->execute([$this->email, $this->passwordHash, $this->role, $this->id]);
         }
+    }
+
+    public static function findByEmail(string $email): ?Account
+    {
+        $stmt = Db::getConnection()->prepare("SELECT * FROM accounts WHERE email = ?");
+        $stmt->execute([trim($email)]);
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
+    }
+
+    /** Maakt een object van een rij uit de database (zonder de controles van de setters) */
+    protected static function fromRow(array $row): Account
+    {
+        $account = new Account();
+        $account->id = (int)$row["id"];
+        $account->email = $row["email"];
+        $account->passwordHash = $row["password"];
+        $account->role = $row["role"];
+        return $account;
     }
 }
