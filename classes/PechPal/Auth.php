@@ -37,4 +37,10 @@ class Auth
     {
         return $_SESSION["role"] ?? null;
     }
+
+    /** De ingelogde klant (null als je geen klant bent) */
+    public static function customer(): ?Customer
+    {
+        return self::isLoggedIn() ? Customer::findByAccountId(self::accountId()) : null;
+    }
 }

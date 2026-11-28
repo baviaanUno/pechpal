@@ -58,4 +58,22 @@ class Customer implements iPerson, iSaveable
             throw $e;
         }
     }
+
+    public static function findByAccountId(int $accountId): ?Customer
+    {
+        $stmt = Db::getConnection()->prepare("SELECT * FROM customers WHERE account_id = ?");
+        $stmt->execute([$accountId]);
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
+    }
+
+    protected static function fromRow(array $row): Customer
+    {
+        $customer = new Customer();
+        $customer->id = (int)$row["id"];
+        $customer->accountId = (int)$row["account_id"];
+        $customer->firstname = $row["firstname"];
+        $customer->lastname = $row["lastname"];
+        return $customer;
+    }
 }
