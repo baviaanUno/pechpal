@@ -1,0 +1,78 @@
+<?php
+
+namespace PechPal;
+
+use PechPal\Interfaces\iSaveable;
+
+/** Inloggegevens + rol. Elke klant, pechverhelper en admin heeft één account. */
+class Account implements iSaveable
+{
+    const ROLES = ["klant", "pechverhelper", "medewerker", "admin"];
+
+    protected ?int $id = null;
+    protected string $email = "";
+    protected string $passwordHash = "";
+    protected string $role = "klant";
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getEmail(): string
+    {
+        return $this->email;
+    }
+
+    public function setEmail(string $email): self
+    {
+        $email = trim($email);
+        if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw new \Exception("Geef een geldig e-mailadres in.");
+        }
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM accounts WHERE email = ? AND id <> ?");
+        $stmt->execute([$email, $this->id ?? 0]);
+        if ($stmt->fetchColumn() > 0) {
+            throw new \Exception("Er bestaat al een account met dit e-mailadres.");
+        }
+        $this->email = $email;
+        return $this;
+    }
+
+    /** Bewaart nooit het wachtwoord zelf, enkel de hash */
+    public function setPassword(string $password): self
+    {
+        if (strlen($password) < 8) {
+            throw new \Exception("Je wachtwoord moet minstens 8 tekens hebben.");
+        }
+        $this->passwordHash = password_hash($password, PASSWORD_DEFAULT);
+        return $this;
+    }
+
+    public function getRole(): string
+    {
+        return $this->role;
+    }
+
+    public function setRole(string $role): self
+    {
+        if (!in_array($role, self::ROLES, true)) {
+            throw new \Exception("Onbekende rol.");
+        }
+        $this->role = $role;
+        return $this;
+    }
+
+    public function save(): void
+    {
+        $conn = Db::getConnection();
+        if ($this->id === null) {
+            $stmt = $conn->prepare("INSERT INTO accounts (email, password, role) VALUES (?, ?, ?)");
+            $stmt->execute([$this->email, $this->passwordHash, $this->role]);
+            $this->id = (int)$conn->lastInsertId();
+        } else {
+            $stmt = $conn->prepare("UPDATE accounts SET email = ?, password = ?, role = ? WHERE id = ?");
+            $stmt->execute([$this->email, $this->passwordHash, $this->role, $this->id]);
+        }
+    }
+}
