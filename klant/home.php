@@ -4,9 +4,7 @@ include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
 
-if (!Auth::isLoggedIn()) {
-    redirect("/index.php"); // niet ingelogd? terug naar het inlogscherm
-}
+Auth::requireRole("klant"); // enkel ingelogde klanten
 
 $customer = Auth::customer();
 
