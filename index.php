@@ -6,7 +6,7 @@ use PechPal\Auth;
 use PechPal\Csrf;
 
 if (Auth::isLoggedIn()) {
-    redirect("/klant/home.php"); // startpagina per rol komt in issue #6
+    redirect(Auth::homeUrl());
 }
 
 $error = null;
@@ -15,7 +15,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Csrf::check();
     $email = trim(post("email"));
     if (Auth::login($email, post("password"))) {
-        redirect("/klant/home.php"); // startpagina per rol komt in issue #6
+        redirect(Auth::homeUrl());
     }
     $error = "E-mail of wachtwoord klopt niet.";
 }

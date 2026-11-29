@@ -5,6 +5,14 @@ namespace PechPal;
 /** Inloggen en uitloggen. Wie ingelogd is, bewaren we in de sessie. */
 class Auth
 {
+    /** Waar elke rol terechtkomt na het inloggen */
+    const HOME_PER_ROLE = [
+        "klant" => "/klant/home.php",
+        "pechverhelper" => "/pech/oproepen.php",
+        "medewerker" => "/admin/dashboard.php",
+        "admin" => "/admin/dashboard.php",
+    ];
+
     public static function login(string $email, string $password): bool
     {
         $account = Account::findByEmail($email);
@@ -36,6 +44,20 @@ class Auth
     public static function role(): ?string
     {
         return $_SESSION["role"] ?? null;
+    }
+
+    /** Startpagina van de ingelogde gebruiker */
+    public static function homeUrl(): string
+    {
+        return self::HOME_PER_ROLE[self::role()] ?? "/index.php";
+    }
+
+    /** Bovenaan elke beveiligde pagina, bv. Auth::requireRole("klant") of Auth::requireRole("medewerker", "admin") */
+    public static function requireRole(string ...$roles): void
+    {
+        if (!self::isLoggedIn() || !in_array(self::role(), $roles, true)) {
+            redirect("/index.php");
+        }
     }
 
     /** De ingelogde klant (null als je geen klant bent) */
