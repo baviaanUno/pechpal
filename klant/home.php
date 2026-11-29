@@ -9,6 +9,7 @@ Auth::requireRole("klant"); // enkel ingelogde klanten
 $customer = Auth::customer();
 
 $title = "Home";
+$active = "Home";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
