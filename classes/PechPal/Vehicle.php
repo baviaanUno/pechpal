@@ -57,6 +57,46 @@ class Vehicle implements iSaveable
         return $this->licensePlate;
     }
 
+    /** Controleert de nummerplaat en bewaart ze in één vaste vorm, bv. "1 abc 123" -> "1-ABC-123". */
+    public function setLicensePlate(string $plate): self
+    {
+        $plate = self::normalizePlate($plate);
+        if ($plate === null) {
+            throw new \Exception("Geef een geldige Belgische nummerplaat in, bv. 1-ABC-123.");
+        }
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM vehicles WHERE license_plate = ? AND id <> ?");
+        $stmt->execute([$plate, $this->id ?? 0]);
+        if ($stmt->fetchColumn() > 0) {
+            throw new \Exception("Deze nummerplaat is al geregistreerd.");
+        }
+        $this->licensePlate = $plate;
+        return $this;
+    }
+
+    /**
+     * Kuist een Belgische nummerplaat op, of geeft null als ze ongeldig is.
+     *   "1abc123", "1 abc 123", "1.ABC.123"  ->  "1-ABC-123"  (sinds 2010)
+     *   "abc 123"                           ->  "ABC-123"    (oudere plaat)
+     *   "123abc"                            ->  "123-ABC"    (oudere plaat)
+     */
+    public static function normalizePlate(string $plate): ?string
+    {
+        if (strlen($plate) > 20) {
+            return null; // langer dan ooit nodig: meteen weigeren
+        }
+        $plate = strtoupper(preg_replace("/[\s.\-]/", "", $plate));
+        if (preg_match("/^([1-9])([A-Z]{3})([0-9]{3})$/", $plate, $m)) {
+            return "$m[1]-$m[2]-$m[3]";
+        }
+        if (preg_match("/^([A-Z]{3})([0-9]{3})$/", $plate, $m)) {
+            return "$m[1]-$m[2]";
+        }
+        if (preg_match("/^([0-9]{3})([A-Z]{3})$/", $plate, $m)) {
+            return "$m[1]-$m[2]";
+        }
+        return null;
+    }
+
     public function getBrand(): string
     {
         return $this->brand;
@@ -122,10 +162,18 @@ class Vehicle implements iSaveable
     public function save(): void
     {
         $conn = Db::getConnection();
-        $stmt = $conn->prepare("INSERT INTO vehicles (customer_id, license_plate, brand, model, fuel, type)
-                                VALUES (?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$this->customerId, $this->licensePlate, $this->brand, $this->model, $this->fuel, $this->type]);
-        $this->id = (int)$conn->lastInsertId();
+        try {
+            $stmt = $conn->prepare("INSERT INTO vehicles (customer_id, license_plate, brand, model, fuel, type)
+                                    VALUES (?, ?, ?, ?, ?, ?)");
+            $stmt->execute([$this->customerId, $this->licensePlate, $this->brand, $this->model, $this->fuel, $this->type]);
+            $this->id = (int)$conn->lastInsertId();
+        } catch (\PDOException $e) {
+            // 23000 = dubbele waarde: twee mensen slaan op hetzelfde moment dezelfde plaat op
+            if ($e->getCode() === "23000") {
+                throw new \Exception("Deze nummerplaat is al geregistreerd.");
+            }
+            throw $e;
+        }
         // bewerken (UPDATE) komt in issue #10
     }
 
