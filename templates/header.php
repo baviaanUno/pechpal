@@ -1,4 +1,7 @@
 <?php
+
+use PechPal\Flash;
+
 // Bovenkant van elke pagina. Zet vóór het includen: $title = "Paginatitel";
 // Optioneel: $plain = true; voor een witte achtergrond (formulieren).
 ?>
@@ -14,3 +17,6 @@
 </head>
 <body class="<?= !empty($plain) ? "bg-surface" : "" ?>">
 <div class="screen">
+<?php if ($flashMessage = Flash::get()): ?>
+    <div class="flash alert alert-<?= e($flashMessage["type"]) ?>" role="status"><?= e($flashMessage["message"]) ?></div>
+<?php endif; ?>
