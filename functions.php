@@ -27,6 +27,17 @@ function post(string $key): string
 }
 
 /**
+ * Een id uit de URL ($_GET) als positief geheel getal, anders null.
+ * Voorbeeld: voertuig-bewerken.php?id=5  ->  get_int("id") geeft 5
+ *            ?id=abc, ?id=-5, ?id=5.5 of geen id  ->  null
+ */
+function get_int(string $key): ?int
+{
+    $value = filter_var($_GET[$key] ?? null, FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
+    return $value === false ? null : $value;
+}
+
+/**
  * Voert een setter uit en bewaart de foutmelding bij het juiste veld.
  * Voorbeeld: attempt($errors, "email", fn() => $account->setEmail(post("email")));
  */
