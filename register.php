@@ -54,9 +54,9 @@ include_once(__DIR__ . "/templates/header.php");
             <label class="field">Voornaam<input class="input" name="firstname" value="<?= e($old["firstname"]) ?>" required></label>
             <label class="field">Achternaam<input class="input" name="lastname" value="<?= e($old["lastname"]) ?>" required></label>
         </div>
-        <label class="field">E-mail<input class="input" type="email" name="email" value="<?= e($old["email"]) ?>" required></label>
-        <label class="field">Wachtwoord<input class="input" type="password" name="password" minlength="8" required placeholder="Minstens 8 tekens"></label>
-        <label class="field">Herhaal wachtwoord<input class="input" type="password" name="password_repeat" minlength="8" required></label>
+        <label class="field">E-mail<input class="input" type="email" name="email" value="<?= e($old["email"]) ?>" maxlength="255" required></label>
+        <label class="field">Wachtwoord<input class="input" type="password" name="password" minlength="8" maxlength="72" required placeholder="Minstens 8 tekens"></label>
+        <label class="field">Herhaal wachtwoord<input class="input" type="password" name="password_repeat" minlength="8" maxlength="72" required></label>
         <div class="card card-orange small">Na registratie voeg je je voertuig toe en koop je een lidmaatschap van 200 € excl. btw per jaar.</div>
         <button class="btn btn-primary" type="submit">Account aanmaken</button>
     </form>
