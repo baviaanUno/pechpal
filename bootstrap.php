@@ -17,3 +17,18 @@ session_start();
 
 // 4. Hulpfuncties: e(), url(), redirect()
 include_once(__DIR__ . "/functions.php");
+
+// 5. Onverwachte fouten (bv. database staat uit): nooit technische details aan de gebruiker tonen.
+//    De echte fout komt in het logbestand (XAMPP: xampp/php/logs/php_error_log).
+//    Zet in config.php "debug" => true om de fout tijdens het programmeren wel te zien.
+set_exception_handler(function (Throwable $e) use ($config) {
+    error_log($e);
+    if (PHP_SAPI === "cli") {
+        echo "Fout: " . $e->getMessage() . "\n";
+        exit(1);
+    }
+    http_response_code(500);
+    $details = !empty($config["debug"]) ? $e->getMessage() : null;
+    include __DIR__ . "/templates/error.php";
+    exit;
+});

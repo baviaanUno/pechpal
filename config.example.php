@@ -9,4 +9,6 @@ return [
     ],
     // URL naar de projectmap, zonder slash op het einde (XAMPP: /pechpal)
     "base_url" => "/pechpal",
+    // true = toon foutmeldingen op de foutpagina (enkel lokaal tijdens het programmeren!)
+    "debug" => false,
 ];
