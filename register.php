@@ -38,7 +38,7 @@ $plain = true;
 include_once(__DIR__ . "/templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= url("/index.php") ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= e(url("/index.php")) ?>" aria-label="Terug">‹</a>
     <h1>Account aanmaken</h1>
 </header>
 <main class="content">

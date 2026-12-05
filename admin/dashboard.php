@@ -15,7 +15,7 @@ include_once(__DIR__ . "/../templates/header.php");
         <p class="small muted">PechPal beheer</p>
         <h1>Dashboard</h1>
     </div>
-    <a class="small" href="<?= url("/logout.php") ?>">Uitloggen</a>
+    <a class="small" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
 </header>
 <main class="content">
     <div class="card center">

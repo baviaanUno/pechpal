@@ -17,7 +17,7 @@ include_once(__DIR__ . "/../templates/header.php");
         <p class="small muted">Welkom terug</p>
         <h1><?= e($customer ? $customer->getFirstname() : "") ?></h1>
     </div>
-    <a class="small" href="<?= url("/logout.php") ?>">Uitloggen</a>
+    <a class="small" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
 </header>
 <main class="content">
     <section class="card-navy">
