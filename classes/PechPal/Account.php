@@ -8,6 +8,9 @@ use PechPal\Interfaces\iSaveable;
 class Account implements iSaveable
 {
     const ROLES = ["klant", "pechverhelper", "medewerker", "admin"];
+    const MAX_EMAIL_LENGTH = 255;   // zoals VARCHAR(255) in de tabel accounts
+    const MIN_PASSWORD_LENGTH = 8;
+    const MAX_PASSWORD_LENGTH = 72; // password_hash() gebruikt enkel de eerste 72 bytes
 
     protected ?int $id = null;
     protected string $email = "";
@@ -27,6 +30,9 @@ class Account implements iSaveable
     public function setEmail(string $email): self
     {
         $email = trim($email);
+        if (strlen($email) > self::MAX_EMAIL_LENGTH) {
+            throw new \Exception("Je e-mailadres mag maximaal " . self::MAX_EMAIL_LENGTH . " tekens hebben.");
+        }
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new \Exception("Geef een geldig e-mailadres in.");
         }
@@ -42,8 +48,11 @@ class Account implements iSaveable
     /** Bewaart nooit het wachtwoord zelf, enkel de hash */
     public function setPassword(string $password): self
     {
-        if (strlen($password) < 8) {
-            throw new \Exception("Je wachtwoord moet minstens 8 tekens hebben.");
+        if (strlen($password) < self::MIN_PASSWORD_LENGTH) {
+            throw new \Exception("Je wachtwoord moet minstens " . self::MIN_PASSWORD_LENGTH . " tekens hebben.");
+        }
+        if (strlen($password) > self::MAX_PASSWORD_LENGTH) {
+            throw new \Exception("Je wachtwoord mag maximaal " . self::MAX_PASSWORD_LENGTH . " tekens hebben.");
         }
         $this->passwordHash = password_hash($password, PASSWORD_DEFAULT);
         return $this;

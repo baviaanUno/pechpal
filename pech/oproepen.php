@@ -12,7 +12,7 @@ include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
     <h1>Open oproepen</h1>
-    <a class="small" href="<?= url("/logout.php") ?>">Uitloggen</a>
+    <a class="small" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
 </header>
 <main class="content">
     <div class="card center">

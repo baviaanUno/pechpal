@@ -25,6 +25,9 @@ class Customer implements iPerson, iSaveable
 
     public function setAccountId(int $accountId): self
     {
+        if ($accountId <= 0) {
+            throw new \Exception("Ongeldig account.");
+        }
         $this->accountId = $accountId;
         return $this;
     }

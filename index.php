@@ -44,7 +44,7 @@ include_once(__DIR__ . "/templates/header.php");
         <button class="btn btn-primary" type="submit">Inloggen</button>
     </form>
 
-    <p class="center small muted">Nog geen klant? <a href="<?= url("/register.php") ?>">Registreer hier</a></p>
+    <p class="center small muted">Nog geen klant? <a href="<?= e(url("/register.php")) ?>">Registreer hier</a></p>
     <p class="center small muted">Pechverhelpers en medewerkers loggen hier ook in.</p>
 </main>
 <?php include_once(__DIR__ . "/templates/footer.php"); ?>
