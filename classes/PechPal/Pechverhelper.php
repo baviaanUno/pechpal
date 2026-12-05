@@ -1,0 +1,62 @@
+<?php
+
+namespace PechPal;
+
+use PechPal\Interfaces\iPerson;
+use PechPal\Interfaces\iSaveable;
+use PechPal\Traits\HasName;
+
+/** Pechverhelper (tabel mechanics) */
+class Pechverhelper implements iPerson, iSaveable
+{
+    use HasName;
+
+    const STATUSES = ["beschikbaar", "bezig", "offline"];
+
+    protected ?int $id = null;
+    protected int $accountId = 0;
+    protected string $status = "offline";
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getAccountId(): int
+    {
+        return $this->accountId;
+    }
+
+    public function setAccountId(int $accountId): self
+    {
+        $this->accountId = $accountId;
+        return $this;
+    }
+
+    public function getStatus(): string
+    {
+        return $this->status;
+    }
+
+    public function setStatus(string $status): self
+    {
+        if (!in_array($status, self::STATUSES, true)) {
+            throw new \Exception("Kies beschikbaar, bezig of offline.");
+        }
+        $this->status = $status;
+        return $this;
+    }
+
+    public function save(): void
+    {
+        $conn = Db::getConnection();
+        if ($this->id === null) {
+            $stmt = $conn->prepare("INSERT INTO mechanics (account_id, firstname, lastname, status) VALUES (?, ?, ?, ?)");
+            $stmt->execute([$this->accountId, $this->firstname, $this->lastname, $this->status]);
+            $this->id = (int)$conn->lastInsertId();
+        } else {
+            $stmt = $conn->prepare("UPDATE mechanics SET firstname = ?, lastname = ?, status = ? WHERE id = ?");
+            $stmt->execute([$this->firstname, $this->lastname, $this->status, $this->id]);
+        }
+    }
+}
