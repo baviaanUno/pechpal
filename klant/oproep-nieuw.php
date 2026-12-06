@@ -87,9 +87,13 @@ include_once(__DIR__ . "/../templates/header.php");
                 <?php endif; ?>
             </label>
 
-            <!-- GPS-coördinaten: worden ingevuld door JavaScript (volgende commit) -->
+            <!-- GPS-coördinaten: worden ingevuld door assets/js/locatie.js -->
             <input type="hidden" name="latitude" value="<?= e($old["latitude"]) ?>">
             <input type="hidden" name="longitude" value="<?= e($old["longitude"]) ?>">
+            <div class="stack-sm">
+                <button class="btn btn-secondary" type="button" id="use-location">📍 Gebruik mijn locatie</button>
+                <p class="small muted" id="location-status" role="status"></p>
+            </div>
 
             <label class="field">Adres of plaats
                 <input class="input <?= isset($errors["address"]) || isset($errors["location"]) ? "is-invalid" : "" ?>" name="address"
@@ -106,4 +110,5 @@ include_once(__DIR__ . "/../templates/header.php");
         </form>
     <?php endif; ?>
 </main>
+<script src="<?= e(url("/assets/js/locatie.js")) ?>"></script>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>
