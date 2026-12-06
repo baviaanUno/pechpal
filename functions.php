@@ -20,6 +20,18 @@ function redirect(string $path): never
     exit;
 }
 
+/**
+ * Antwoord als JSON (voor de AJAX-bestanden in api/) en stoppen.
+ * Voorbeeld: json(["calls" => [...]]);  of  json(["error" => "Geen toegang"], 403);
+ */
+function json(array $data, int $code = 200): never
+{
+    http_response_code($code);
+    header("Content-Type: application/json; charset=utf-8");
+    echo json_encode($data);
+    exit;
+}
+
 /** Bedrag als tekst: 205.7 -> "205,70 €" */
 function euro(float $amount): string
 {

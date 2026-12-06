@@ -206,6 +206,24 @@ class Call implements iSaveable
         return $stmt->fetchColumn() > 0;
     }
 
+    /**
+     * Wat een pechverhelper over een open oproep mag zien, als array (wordt JSON in api/open_calls.php).
+     * Bewust NIET: kostprijs voor de firma, prijs voor de klant of gegevens van de klant.
+     */
+    public function toArrayForPechverhelper(): array
+    {
+        return [
+            "id" => $this->id,
+            "license_plate" => $this->licensePlate,
+            "vehicle" => $this->vehicleName,
+            "description" => $this->description,
+            "address" => $this->address,
+            "latitude" => $this->latitude,
+            "longitude" => $this->longitude,
+            "time" => date("H:i", strtotime($this->timeRequest)),
+        ];
+    }
+
     /** @return Call[] alle oproepen van één klant, de nieuwste eerst */
     public static function allForCustomer(int $customerId): array
     {
