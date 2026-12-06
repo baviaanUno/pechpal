@@ -32,6 +32,12 @@ function fmt_date(?string $date): string
     return $date ? date("d/m/Y", strtotime($date)) : "";
 }
 
+/** Datum + uur uit de database als tekst: "2026-12-06 14:05:00" -> "06/12/2026 14:05" */
+function fmt_datetime(?string $datetime): string
+{
+    return $datetime ? date("d/m/Y H:i", strtotime($datetime)) : "";
+}
+
 /** Waarde uit het formulier ($_POST) als tekst, nooit een array. */
 function post(string $key): string
 {
