@@ -33,6 +33,7 @@ include_once(__DIR__ . "/../templates/header.php");
 
     <?php foreach ($vehicles as $vehicle):
         // enkel een prijs tonen als het voertuig nog geen actief lidmaatschap heeft
+        $showEdit = true;
         $price = $vehicle->hasActiveSubscription() ? null : Subscription::calculatePrice($customer->getId(), $vehicle->getId());
         include __DIR__ . "/../templates/vehicle-card.php";
     endforeach; ?>
