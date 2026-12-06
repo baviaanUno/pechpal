@@ -2,9 +2,46 @@
 
 namespace PechPal;
 
-/** Lidmaatschap van één voertuig voor één jaar (scherm K05). Kopen komt in issue #11. */
+/** Lidmaatschap van één voertuig voor één jaar (scherm K05) */
 class Subscription
 {
+    protected ?int $id = null;
+    protected int $vehicleId = 0;
+    protected string $startDate = "";
+    protected string $endDate = "";
+    protected float $priceExcl = 0;
+    protected float $discountPct = 0;
+
+    public function getId(): ?int
+    {
+        return $this->id;
+    }
+
+    public function getVehicleId(): int
+    {
+        return $this->vehicleId;
+    }
+
+    public function getStartDate(): string
+    {
+        return $this->startDate;
+    }
+
+    public function getEndDate(): string
+    {
+        return $this->endDate;
+    }
+
+    public function getPriceExcl(): float
+    {
+        return $this->priceExcl;
+    }
+
+    public function getDiscountPct(): float
+    {
+        return $this->discountPct;
+    }
+
     /**
      * Prijs van een lidmaatschap voor dit voertuig.
      * Heeft de klant al een ANDER voertuig met een actief lidmaatschap, dan krijgt hij korting (15 %).
@@ -31,5 +68,57 @@ class Subscription
             "vat_pct" => $tariff->getVatPct(),
             "incl" => $tariff->withVat($excl),
         ];
+    }
+
+    /**
+     * Lidmaatschap kopen (betaling gesimuleerd): lidmaatschap + betaalde factuur, in één transactie.
+     * Het jaar loopt vanaf vandaag tot de dag vóór dezelfde datum volgend jaar.
+     */
+    public static function buy(int $customerId, int $vehicleId): Subscription
+    {
+        // Is het voertuig van deze klant, en heeft het nog geen actief lidmaatschap?
+        $vehicle = Vehicle::findForCustomer($vehicleId, $customerId);
+        if ($vehicle === null) {
+            throw new \Exception("Dit voertuig bestaat niet of is niet van jou.");
+        }
+        if ($vehicle->hasActiveSubscription()) {
+            throw new \Exception("Dit voertuig heeft al een actief lidmaatschap.");
+        }
+
+        $price = self::calculatePrice($customerId, $vehicleId);
+
+        $subscription = new Subscription();
+        $subscription->vehicleId = $vehicleId;
+        $subscription->startDate = date("Y-m-d");
+        $subscription->endDate = date("Y-m-d", strtotime("+1 year -1 day"));
+        $subscription->priceExcl = $price["excl"];
+        $subscription->discountPct = $price["discount_pct"];
+
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            // 1. het lidmaatschap
+            $stmt = $conn->prepare("INSERT INTO subscriptions (vehicle_id, start_date, end_date, price_excl, discount_pct)
+                                    VALUES (?, ?, ?, ?, ?)");
+            $stmt->execute([$vehicleId, $subscription->startDate, $subscription->endDate,
+                            $subscription->priceExcl, $subscription->discountPct]);
+            $subscription->id = (int)$conn->lastInsertId();
+
+            // 2. de betaalde factuur (method chaining)
+            $invoice = new Invoice();
+            $invoice->setCustomerId($customerId)
+                ->setSubscriptionId($subscription->id)
+                ->setType("lidmaatschap")
+                ->setAmountExcl($price["excl"])
+                ->setVatPct($price["vat_pct"])
+                ->markPaid()
+                ->save();
+
+            $conn->commit();   // allebei gelukt: definitief
+        } catch (\Throwable $e) {
+            $conn->rollBack(); // iets mislukt: allebei ongedaan
+            throw $e;
+        }
+        return $subscription;
     }
 }
