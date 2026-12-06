@@ -3,6 +3,8 @@
 include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
+use PechPal\Csrf;
+use PechPal\Flash;
 use PechPal\Subscription;
 use PechPal\Tariff;
 use PechPal\Vehicle;
@@ -31,6 +33,19 @@ if ($vehicle === null) {
     exit;
 }
 
+// Knop "Betalen": gesimuleerde betaling -> lidmaatschap + betaalde factuur (in één transactie)
+$error = null;
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    Csrf::check();
+    try {
+        $subscription = Subscription::buy($customer->getId(), $vehicle->getId());
+        Flash::set("Betaling gelukt. " . $vehicle->getLicensePlate() . " is gedekt tot " . fmt_date($subscription->getEndDate()) . ".");
+        redirect("/klant/voertuigen.php");
+    } catch (Exception $e) {
+        $error = $e->getMessage(); // bv. "Dit voertuig heeft al een actief lidmaatschap."
+    }
+}
+
 $tariff = Tariff::current();
 $price = Subscription::calculatePrice($customer->getId(), $vehicle->getId());
 $startDate = date("Y-m-d");
@@ -45,6 +60,10 @@ include_once(__DIR__ . "/../templates/header.php");
     <h1>Lidmaatschap</h1>
 </header>
 <main class="content">
+    <?php if ($error !== null): ?>
+        <div class="alert alert-danger"><?= e($error) ?></div>
+    <?php endif; ?>
+
     <section class="card stack-sm">
         <span class="plate"><?= e($vehicle->getLicensePlate()) ?></span>
         <h3><?= e($vehicle->getBrand() . " " . $vehicle->getModel()) ?></h3>
@@ -96,6 +115,12 @@ include_once(__DIR__ . "/../templates/header.php");
             Inbegrepen: <?= e($tariff->getMaxCallsPerYear()) ?> oproepen per jaar.
             Elke extra oproep kost <?= e(euro($tariff->getExtraCallPrice())) ?> excl. btw.
         </section>
+
+        <form method="post" onsubmit="return confirm('<?= e(euro($price["incl"])) ?> betalen?');">
+            <?= Csrf::field() ?>
+            <button class="btn btn-primary" type="submit">Betalen · <?= e(euro($price["incl"])) ?></button>
+        </form>
+        <p class="small muted center">Dit is een gesimuleerde betaling: er wordt geen geld afgeschreven.</p>
     <?php endif; ?>
 </main>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>
