@@ -1,5 +1,5 @@
 <?php
-// Voertuig bewerken (klant) – zelfde formulier als K04
+// Voertuig bewerken of verwijderen (klant) – zelfde formulier als K04
 include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
@@ -44,6 +44,16 @@ $old = [
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Csrf::check();
 
+    // knop "Voertuig verwijderen" (eigen formulier met name="delete")
+    if (isset($_POST["delete"])) {
+        if ($vehicle->delete()) {
+            Flash::set("Voertuig " . $vehicle->getLicensePlate() . " verwijderd.");
+        } else {
+            Flash::set("Dit voertuig heeft een lidmaatschapshistoriek en kan niet verwijderd worden.", "danger");
+        }
+        redirect("/klant/voertuigen.php");
+    }
+
     foreach ($old as $field => $value) {
         $old[$field] = post($field);
     }
@@ -74,5 +84,14 @@ include_once(__DIR__ . "/../templates/header.php");
 </header>
 <main class="content">
     <?php include_once(__DIR__ . "/../templates/vehicle-form.php"); ?>
+
+    <?php if ($vehicle->canBeDeleted()): ?>
+        <form method="post" onsubmit="return confirm('Dit voertuig verwijderen?');">
+            <?= Csrf::field() ?>
+            <button class="btn btn-danger" type="submit" name="delete" value="1">Voertuig verwijderen</button>
+        </form>
+    <?php else: ?>
+        <p class="small muted center">Dit voertuig heeft (of had) een lidmaatschap en kan daarom niet verwijderd worden.</p>
+    <?php endif; ?>
 </main>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

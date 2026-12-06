@@ -38,6 +38,7 @@ class Vehicle implements iSaveable
     protected ?string $endDate = null;      // einddatum van het actieve lidmaatschap
     protected ?string $lastEndDate = null;  // einddatum van het laatste lidmaatschap ooit
     protected int $callsUsed = 0;           // oproepen binnen het actieve lidmaatschap
+    protected int $subscriptionCount = 0;   // hoeveel lidmaatschappen dit voertuig ooit had
 
     public function getId(): ?int
     {
@@ -192,6 +193,12 @@ class Vehicle implements iSaveable
         return $this->callsUsed;
     }
 
+    /** Verwijderen mag enkel als het voertuig nooit een lidmaatschap had (anders verdwijnt de historiek) */
+    public function canBeDeleted(): bool
+    {
+        return $this->subscriptionCount === 0;
+    }
+
     public function save(): void
     {
         $conn = Db::getConnection();
@@ -215,6 +222,19 @@ class Vehicle implements iSaveable
             }
             throw $e;
         }
+    }
+
+    /**
+     * Verwijdert het voertuig. Geeft false als het niet mocht (andere klant of lidmaatschapshistoriek).
+     * De controle zit IN de query: ook als een pagina canBeDeleted() vergeet, verdwijnt er niets.
+     */
+    public function delete(): bool
+    {
+        $stmt = Db::getConnection()->prepare("DELETE FROM vehicles
+                                              WHERE id = ? AND customer_id = ?
+                                                AND NOT EXISTS (SELECT 1 FROM subscriptions WHERE vehicle_id = ?)");
+        $stmt->execute([$this->id, $this->customerId, $this->id]);
+        return $stmt->rowCount() === 1;
     }
 
     /** @return Vehicle[] alle voertuigen van één klant, met de info over hun lidmaatschap */
@@ -248,7 +268,8 @@ class Vehicle implements iSaveable
                        s.end_date,
                        (SELECT COUNT(*) FROM calls c
                          WHERE c.subscription_id = s.id AND c.status <> 'geannuleerd') AS calls_used,
-                       (SELECT MAX(s2.end_date) FROM subscriptions s2 WHERE s2.vehicle_id = v.id) AS last_end_date
+                       (SELECT MAX(s2.end_date) FROM subscriptions s2 WHERE s2.vehicle_id = v.id) AS last_end_date,
+                       (SELECT COUNT(*) FROM subscriptions s4 WHERE s4.vehicle_id = v.id) AS subscription_count
                 FROM vehicles v
                 LEFT JOIN subscriptions s ON s.id = (
                     SELECT s3.id FROM subscriptions s3
@@ -272,6 +293,7 @@ class Vehicle implements iSaveable
         $vehicle->endDate = $row["end_date"];
         $vehicle->lastEndDate = $row["last_end_date"];
         $vehicle->callsUsed = (int)$row["calls_used"];
+        $vehicle->subscriptionCount = (int)$row["subscription_count"];
         return $vehicle;
     }
 
