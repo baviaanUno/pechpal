@@ -63,6 +63,8 @@ $percent = min(100, (int)round($used / max(1, $maxCalls) * 100));
                 </strong>
             </div>
         <?php endif; ?>
-        <!-- de knop "Lidmaatschap kopen" komt in het issue Lidmaatschap kopen (K05) -->
+        <a class="btn btn-primary" href="<?= e(url("/klant/lidmaatschap.php?vehicle=" . $vehicle->getId())) ?>">
+            <?= $vehicle->getLastEndDate() !== null ? "Lidmaatschap verlengen" : "Lidmaatschap kopen" ?>
+        </a>
     <?php endif; ?>
 </article>
