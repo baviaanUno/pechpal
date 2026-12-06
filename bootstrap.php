@@ -7,9 +7,27 @@ spl_autoload_register(function ($class) {
     include_once(__DIR__ . "/classes/" . str_replace("\\", "/", $class) . ".php");
 });
 
-// 2. Instellingen uit config.php (staat niet op GitHub)
-$config = require __DIR__ . "/config.php";
+// 2. Instellingen
+//    Lokaal (XAMPP): uit config.php (staat niet op GitHub).
+//    Online (Railway): er is geen config.php, dus lezen we de omgevingsvariabelen die Railway instelt.
+//    Zo staat er nooit een wachtwoord in de code.
+if (file_exists(__DIR__ . "/config.php")) {
+    $config = require __DIR__ . "/config.php";
+} else {
+    $config = [
+        "db" => [
+            "host" => getenv("MYSQLHOST") ?: "127.0.0.1",
+            "port" => getenv("MYSQLPORT") ?: 3306,
+            "name" => getenv("MYSQLDATABASE") ?: "pechpal",
+            "user" => getenv("MYSQLUSER") ?: "root",
+            "pass" => getenv("MYSQLPASSWORD") ?: "",
+        ],
+        "base_url" => getenv("BASE_URL") ?: "",   // online staat PechPal in de root: geen /pechpal
+        "debug" => getenv("DEBUG") === "true",
+    ];
+}
 define("BASE_URL", $config["base_url"]);
+PechPal\Db::configure($config["db"]);
 
 // 3. Sessie starten (nodig voor inloggen later)
 session_set_cookie_params(["httponly" => true, "samesite" => "Lax"]);
