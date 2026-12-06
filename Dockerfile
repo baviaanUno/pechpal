@@ -4,6 +4,9 @@ FROM php:8.2-apache
 # PDO-driver voor MySQL (in XAMPP staat die standaard aan)
 RUN docker-php-ext-install pdo_mysql
 
+# Belgische tijd (anders staat het uur van een oproep 1 à 2 uur verkeerd)
+RUN echo "date.timezone=Europe/Brussels" > /usr/local/etc/php/conf.d/timezone.ini
+
 # Apache: één MPM (prefork, nodig voor mod_php) en .htaccess-bestanden toelaten (issue #47)
 RUN a2dismod mpm_event mpm_worker || true \
     && a2enmod mpm_prefork rewrite \
