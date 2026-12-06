@@ -35,7 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
     if (!$errors) {
         Flash::set("Voertuig " . $vehicle->getLicensePlate() . " toegevoegd.");
-        redirect("/klant/home.php"); // in issue #9 wordt dit de pagina Mijn voertuigen
+        redirect("/klant/voertuigen.php");
     }
 }
 
@@ -46,7 +46,7 @@ $submitLabel = "Voertuig opslaan";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= e(url("/klant/home.php")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= e(url("/klant/voertuigen.php")) ?>" aria-label="Terug">‹</a>
     <h1>Voertuig toevoegen</h1>
 </header>
 <main class="content">
