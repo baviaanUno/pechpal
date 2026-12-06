@@ -219,6 +219,18 @@ class Vehicle implements iSaveable
     }
 
     /**
+     * Eén voertuig, ENKEL als het van deze klant is. Anders null (ook als het id niet bestaat).
+     * Zo kan niemand andermans voertuig openen door het id in de URL te veranderen.
+     */
+    public static function findForCustomer(int $id, int $customerId): ?Vehicle
+    {
+        $stmt = Db::getConnection()->prepare(self::selectSql() . " WHERE v.id = ? AND v.customer_id = ?");
+        $stmt->execute([date("Y-m-d"), $id, $customerId]);
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
+    }
+
+    /**
      * Voertuig + zijn actieve lidmaatschap (als dat er is) + extra info.
      * De eerste ? is de datum van vandaag: "actief" = vandaag ligt tussen start_date en end_date.
      */
