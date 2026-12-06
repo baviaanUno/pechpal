@@ -33,6 +33,12 @@ class Vehicle implements iSaveable
     protected string $fuel = "";
     protected string $type = "";
 
+    // Info over het lidmaatschap: enkel gevuld als het voertuig uit de database komt (allForCustomer)
+    protected ?int $activeSubscriptionId = null;
+    protected ?string $endDate = null;      // einddatum van het actieve lidmaatschap
+    protected ?string $lastEndDate = null;  // einddatum van het laatste lidmaatschap ooit
+    protected int $callsUsed = 0;           // oproepen binnen het actieve lidmaatschap
+
     public function getId(): ?int
     {
         return $this->id;
@@ -159,6 +165,33 @@ class Vehicle implements iSaveable
         return $this;
     }
 
+    public function hasActiveSubscription(): bool
+    {
+        return $this->activeSubscriptionId !== null;
+    }
+
+    public function getActiveSubscriptionId(): ?int
+    {
+        return $this->activeSubscriptionId;
+    }
+
+    public function getEndDate(): ?string
+    {
+        return $this->endDate;
+    }
+
+    /** Ook als het lidmaatschap al verlopen is (om "Verlopen op ..." te tonen) */
+    public function getLastEndDate(): ?string
+    {
+        return $this->lastEndDate;
+    }
+
+    /** Oproepen in het huidige lidmaatschapsjaar (geannuleerde tellen niet mee) */
+    public function getCallsUsed(): int
+    {
+        return $this->callsUsed;
+    }
+
     public function save(): void
     {
         $conn = Db::getConnection();
@@ -175,6 +208,52 @@ class Vehicle implements iSaveable
             throw $e;
         }
         // bewerken (UPDATE) komt in issue #10
+    }
+
+    /** @return Vehicle[] alle voertuigen van één klant, met de info over hun lidmaatschap */
+    public static function allForCustomer(int $customerId): array
+    {
+        $stmt = Db::getConnection()->prepare(self::selectSql() . " WHERE v.customer_id = ? ORDER BY v.id");
+        $stmt->execute([date("Y-m-d"), $customerId]);
+        return array_map([self::class, "fromRow"], $stmt->fetchAll());
+    }
+
+    /**
+     * Voertuig + zijn actieve lidmaatschap (als dat er is) + extra info.
+     * De eerste ? is de datum van vandaag: "actief" = vandaag ligt tussen start_date en end_date.
+     */
+    protected static function selectSql(): string
+    {
+        return "SELECT v.*,
+                       s.id AS subscription_id,
+                       s.end_date,
+                       (SELECT COUNT(*) FROM calls c
+                         WHERE c.subscription_id = s.id AND c.status <> 'geannuleerd') AS calls_used,
+                       (SELECT MAX(s2.end_date) FROM subscriptions s2 WHERE s2.vehicle_id = v.id) AS last_end_date
+                FROM vehicles v
+                LEFT JOIN subscriptions s ON s.id = (
+                    SELECT s3.id FROM subscriptions s3
+                    WHERE s3.vehicle_id = v.id AND ? BETWEEN s3.start_date AND s3.end_date
+                    ORDER BY s3.end_date DESC LIMIT 1
+                )";
+    }
+
+    /** Maakt een Vehicle-object van een rij uit selectSql() (zonder de controles van de setters) */
+    protected static function fromRow(array $row): Vehicle
+    {
+        $vehicle = new Vehicle();
+        $vehicle->id = (int)$row["id"];
+        $vehicle->customerId = (int)$row["customer_id"];
+        $vehicle->licensePlate = $row["license_plate"];
+        $vehicle->brand = $row["brand"];
+        $vehicle->model = $row["model"];
+        $vehicle->fuel = $row["fuel"];
+        $vehicle->type = $row["type"];
+        $vehicle->activeSubscriptionId = $row["subscription_id"] !== null ? (int)$row["subscription_id"] : null;
+        $vehicle->endDate = $row["end_date"];
+        $vehicle->lastEndDate = $row["last_end_date"];
+        $vehicle->callsUsed = (int)$row["calls_used"];
+        return $vehicle;
     }
 
     /**

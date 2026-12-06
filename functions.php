@@ -20,6 +20,18 @@ function redirect(string $path): never
     exit;
 }
 
+/** Bedrag als tekst: 205.7 -> "205,70 €" */
+function euro(float $amount): string
+{
+    return number_format($amount, 2, ",", ".") . " €";
+}
+
+/** Datum uit de database als tekst: "2027-03-14" -> "14/03/2027" */
+function fmt_date(?string $date): string
+{
+    return $date ? date("d/m/Y", strtotime($date)) : "";
+}
+
 /** Waarde uit het formulier ($_POST) als tekst, nooit een array. */
 function post(string $key): string
 {

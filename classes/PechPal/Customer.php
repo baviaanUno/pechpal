@@ -62,6 +62,12 @@ class Customer implements iPerson, iSaveable
         }
     }
 
+    /** @return Vehicle[] de voertuigen van deze klant */
+    public function getVehicles(): array
+    {
+        return Vehicle::allForCustomer($this->id);
+    }
+
     public static function findByAccountId(int $accountId): ?Customer
     {
         $stmt = Db::getConnection()->prepare("SELECT * FROM customers WHERE account_id = ?");
