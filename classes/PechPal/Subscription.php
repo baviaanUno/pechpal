@@ -121,4 +121,33 @@ class Subscription
         }
         return $subscription;
     }
+
+    /**
+     * Het actieve lidmaatschap van een voertuig, ENKEL als het voertuig van deze klant is. Anders null.
+     * Nodig om een oproep te plaatsen: een oproep hoort bij een lidmaatschap, niet rechtstreeks bij een voertuig.
+     */
+    public static function findActive(int $vehicleId, int $customerId): ?Subscription
+    {
+        $stmt = Db::getConnection()->prepare("SELECT s.* FROM subscriptions s
+                                              JOIN vehicles v ON v.id = s.vehicle_id
+                                              WHERE v.id = ? AND v.customer_id = ?
+                                                AND ? BETWEEN s.start_date AND s.end_date
+                                              ORDER BY s.end_date DESC LIMIT 1");
+        $stmt->execute([$vehicleId, $customerId, date("Y-m-d")]);
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
+    }
+
+    /** Maakt een Subscription-object van een rij uit de database */
+    protected static function fromRow(array $row): Subscription
+    {
+        $subscription = new Subscription();
+        $subscription->id = (int)$row["id"];
+        $subscription->vehicleId = (int)$row["vehicle_id"];
+        $subscription->startDate = $row["start_date"];
+        $subscription->endDate = $row["end_date"];
+        $subscription->priceExcl = (float)$row["price_excl"];
+        $subscription->discountPct = (float)$row["discount_pct"];
+        return $subscription;
+    }
 }
