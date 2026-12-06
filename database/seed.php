@@ -1,6 +1,6 @@
 <?php
 /**
- * Demo-accounts: 1 admin, 1 medewerker, 2 pechverhelpers en 2 klanten.
+ * Demo-data: 1 admin, 1 medewerker, 2 pechverhelpers en 2 klanten met voertuigen.
  * Eerst database/schema.sql uitvoeren in phpMyAdmin, daarna vanuit de projectmap:
  *   Windows: C:\xampp\php\php.exe database\seed.php
  *   Mac:     /Applications/XAMPP/xamppfiles/bin/php database/seed.php
@@ -16,6 +16,8 @@ use PechPal\Account;
 use PechPal\Admin;
 use PechPal\Customer;
 use PechPal\Pechverhelper;
+use PechPal\Subscription;
+use PechPal\Vehicle;
 
 const PASSWORD = "Pechpal123!";
 
@@ -49,15 +51,30 @@ foreach ($pechverhelpers as [$email, $first, $last]) {
         ->setFirstname($first)->setLastname($last)->setStatus("beschikbaar")->save();
 }
 
-// Klanten (hun voertuigen komen in issue #11)
+// Klanten met voertuigen (true = met lidmaatschap, gekocht via Subscription::buy)
 $customers = [
-    ["sarah@mail.be", "Sarah", "Peeters"],
-    ["jan@mail.be", "Jan", "De Smet"],
+    ["sarah@mail.be", "Sarah", "Peeters", [
+        ["1-ABC-123", "personenwagen", "Volkswagen", "Golf", "benzine", true],
+        ["2-XYZ-987", "motor", "Honda", "CB650R", "benzine", false],
+    ]],
+    ["jan@mail.be", "Jan", "De Smet", [
+        ["1-PGT-208", "personenwagen", "Peugeot", "208", "diesel", true],
+    ]],
 ];
-foreach ($customers as [$email, $first, $last]) {
+foreach ($customers as [$email, $first, $last, $vehicles]) {
     $customer = new Customer();
     $customer->setFirstname($first)->setLastname($last);
     Customer::register((new Account())->setEmail($email)->setPassword(PASSWORD), $customer);
+
+    foreach ($vehicles as [$plate, $type, $brand, $model, $fuel, $withMembership]) {
+        $vehicle = new Vehicle();
+        $vehicle->setCustomerId($customer->getId())
+            ->setLicensePlate($plate)->setType($type)->setBrand($brand)->setModel($model)->setFuel($fuel)
+            ->save();
+        if ($withMembership) {
+            Subscription::buy($customer->getId(), $vehicle->getId());
+        }
+    }
 }
 
-echo "Demo-accounts aangemaakt. Wachtwoord voor alle accounts: " . PASSWORD . "\n";
+echo "Demo-data aangemaakt. Wachtwoord voor alle accounts: " . PASSWORD . "\n";

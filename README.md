@@ -21,4 +21,4 @@ Wachtwoord voor allemaal: `Pechpal123!`
 | Admin | admin@pechpal.be |
 | Medewerker | medewerker@pechpal.be |
 | Pechverhelper | tom@pechpal.be, lotte@pechpal.be |
-| Klant | sarah@mail.be, jan@mail.be |
+| Klant | sarah@mail.be (Golf met lidmaatschap, motor zonder), jan@mail.be (Peugeot met lidmaatschap) |
