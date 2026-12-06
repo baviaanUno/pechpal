@@ -4,6 +4,7 @@
  * @var \PechPal\Vehicle $vehicle   het voertuig
  * @var int              $maxCalls  max. oproepen per jaar (uit Tariff)
  * @var array|null       $price     Subscription::calculatePrice() voor dit voertuig, of null
+ * @var bool             $showEdit  true = potloodje om te bewerken (Mijn voertuigen)
  */
 $used = $vehicle->getCallsUsed();
 $percent = min(100, (int)round($used / max(1, $maxCalls) * 100));
@@ -20,9 +21,16 @@ $percent = min(100, (int)round($used / max(1, $maxCalls) * 100));
         <?php endif; ?>
     </div>
 
-    <div>
-        <h3><?= e($vehicle->getBrand() . " " . $vehicle->getModel()) ?></h3>
-        <p class="small muted"><?= e($vehicle->getTypeLabel() . " · " . $vehicle->getFuelLabel()) ?></p>
+    <div class="between">
+        <div>
+            <h3><?= e($vehicle->getBrand() . " " . $vehicle->getModel()) ?></h3>
+            <p class="small muted"><?= e($vehicle->getTypeLabel() . " · " . $vehicle->getFuelLabel()) ?></p>
+        </div>
+        <?php if (!empty($showEdit)): ?>
+            <a class="icon-btn" href="<?= e(url("/klant/voertuig-bewerken.php?id=" . $vehicle->getId())) ?>" aria-label="Voertuig bewerken">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </a>
+        <?php endif; ?>
     </div>
 
     <hr class="divider">

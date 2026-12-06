@@ -196,10 +196,18 @@ class Vehicle implements iSaveable
     {
         $conn = Db::getConnection();
         try {
-            $stmt = $conn->prepare("INSERT INTO vehicles (customer_id, license_plate, brand, model, fuel, type)
-                                    VALUES (?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$this->customerId, $this->licensePlate, $this->brand, $this->model, $this->fuel, $this->type]);
-            $this->id = (int)$conn->lastInsertId();
+            if ($this->id === null) {
+                $stmt = $conn->prepare("INSERT INTO vehicles (customer_id, license_plate, brand, model, fuel, type)
+                                        VALUES (?, ?, ?, ?, ?, ?)");
+                $stmt->execute([$this->customerId, $this->licensePlate, $this->brand, $this->model, $this->fuel, $this->type]);
+                $this->id = (int)$conn->lastInsertId();
+            } else {
+                // customer_id in de WHERE: ook hier kan niemand andermans voertuig aanpassen
+                $stmt = $conn->prepare("UPDATE vehicles SET license_plate = ?, brand = ?, model = ?, fuel = ?, type = ?
+                                        WHERE id = ? AND customer_id = ?");
+                $stmt->execute([$this->licensePlate, $this->brand, $this->model, $this->fuel, $this->type,
+                                $this->id, $this->customerId]);
+            }
         } catch (\PDOException $e) {
             // 23000 = dubbele waarde: twee mensen slaan op hetzelfde moment dezelfde plaat op
             if ($e->getCode() === "23000") {
@@ -207,7 +215,6 @@ class Vehicle implements iSaveable
             }
             throw $e;
         }
-        // bewerken (UPDATE) komt in issue #10
     }
 
     /** @return Vehicle[] alle voertuigen van één klant, met de info over hun lidmaatschap */
