@@ -206,21 +206,53 @@ class Call implements iSaveable
         return $stmt->fetchColumn() > 0;
     }
 
+    /**
+     * Wat een pechverhelper over een open oproep mag zien, als array (wordt JSON in api/open_calls.php).
+     * Bewust NIET: kostprijs voor de firma, prijs voor de klant of gegevens van de klant.
+     */
+    public function toArrayForPechverhelper(): array
+    {
+        return [
+            "id" => $this->id,
+            "license_plate" => $this->licensePlate,
+            "vehicle" => $this->vehicleName,
+            "description" => $this->description,
+            "address" => $this->address,
+            "latitude" => $this->latitude,
+            "longitude" => $this->longitude,
+            "time" => date("H:i", strtotime($this->timeRequest)),
+        ];
+    }
+
     /** @return Call[] alle oproepen van één klant, de nieuwste eerst */
     public static function allForCustomer(int $customerId): array
     {
-        $stmt = Db::getConnection()->prepare(
-            "SELECT c.*, v.license_plate, v.brand, v.model,
-                    m.firstname AS mechanic_firstname, m.lastname AS mechanic_lastname
-             FROM calls c
-             JOIN subscriptions s ON s.id = c.subscription_id
-             JOIN vehicles v ON v.id = s.vehicle_id
-             LEFT JOIN mechanics m ON m.id = c.mechanic_id
+        $stmt = Db::getConnection()->prepare(self::selectSql() . "
              WHERE v.customer_id = ?
-             ORDER BY c.time_request DESC, c.id DESC"
-        );
+             ORDER BY c.time_request DESC, c.id DESC");
         $stmt->execute([$customerId]);
         return array_map([self::class, "fromRow"], $stmt->fetchAll());
+    }
+
+    /** @return Call[] alle oproepen die nog niemand aannam (P01), wie het langst wacht eerst */
+    public static function openCalls(): array
+    {
+        $stmt = Db::getConnection()->prepare(self::selectSql() . "
+             WHERE c.status = 'open'
+             ORDER BY c.time_request ASC, c.id ASC");
+        $stmt->execute();
+        return array_map([self::class, "fromRow"], $stmt->fetchAll());
+    }
+
+    /** Oproep + nummerplaat en naam van het voertuig + naam van de pechverhelper (als die er al is) */
+    protected static function selectSql(): string
+    {
+        return "SELECT c.*, v.license_plate, v.brand, v.model,
+                       m.firstname AS mechanic_firstname, m.lastname AS mechanic_lastname
+                FROM calls c
+                JOIN subscriptions s ON s.id = c.subscription_id
+                JOIN vehicles v ON v.id = s.vehicle_id
+                LEFT JOIN mechanics m ON m.id = c.mechanic_id";
     }
 
     /** Maakt een Call-object van een rij uit de database (zonder de controles van de setters) */

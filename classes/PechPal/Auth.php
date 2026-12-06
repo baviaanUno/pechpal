@@ -56,6 +56,10 @@ class Auth
     public static function requireRole(string ...$roles): void
     {
         if (!self::isLoggedIn() || !in_array(self::role(), $roles, true)) {
+            // Een AJAX-bestand in api/ krijgt JSON terug, een gewone pagina een redirect
+            if (str_contains($_SERVER["SCRIPT_NAME"] ?? "", "/api/")) {
+                json(["error" => "Geen toegang"], 403);
+            }
             redirect("/index.php");
         }
     }

@@ -1,5 +1,5 @@
 <?php
-// P01 · Open oproepen (pechverhelper) – de lijst komt in issue #12
+// P01 · Open oproepen (pechverhelper) – de lijst ververst zichzelf elke 5 seconden (AJAX)
 include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
@@ -11,12 +11,17 @@ $active = "Oproepen";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <h1>Open oproepen</h1>
+    <div>
+        <h1>Open oproepen</h1>
+        <p class="small live" id="calls-status" role="status">Laden…</p>
+    </div>
     <a class="small" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
 </header>
 <main class="content">
-    <div class="card center">
-        <p class="small muted">Hier verschijnen straks live de nieuwe pechoproepen.</p>
-    </div>
+    <!-- assets/js/open-oproepen.js vult deze lijst met de JSON van api/open_calls.php -->
+    <div class="stack" id="calls-list"
+         data-api="<?= e(url("/api/open_calls.php")) ?>"
+         data-login="<?= e(url("/index.php")) ?>"></div>
 </main>
+<script src="<?= e(url("/assets/js/open-oproepen.js")) ?>"></script>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>
