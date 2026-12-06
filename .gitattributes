@@ -1,0 +1,2 @@
+# Shell-scripts altijd met Linux-regeleindes, ook als je op Windows commit (anders start de container niet)
+*.sh text eol=lf

@@ -1,0 +1,10 @@
+# Niet meenemen in de Docker-image
+.git
+.github
+config.php
+uploads/*
+!uploads/.htaccess
+.vscode
+.idea
+.DS_Store
+Thumbs.db
