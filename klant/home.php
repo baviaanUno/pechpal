@@ -25,7 +25,8 @@ include_once(__DIR__ . "/../templates/header.php");
 <main class="content">
     <section class="card-navy">
         <h2>Pech onderweg?</h2>
-        <p class="small">Hier komt later de knop om pechhulp op te roepen.</p>
+        <p class="small">We sturen zo snel mogelijk een pechverhelper naar je locatie.</p>
+        <a class="btn btn-primary" href="<?= e(url("/klant/oproep-nieuw.php")) ?>">Pech melden</a>
     </section>
 
     <div class="section-title">
