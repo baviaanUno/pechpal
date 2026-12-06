@@ -2,3 +2,8 @@
 <FilesMatch "^(config|config\.example|bootstrap|functions)\.php$">
     Require all denied
 </FilesMatch>
+
+# Online (Railway) niet tonen: bestanden voor Docker, Git en de AI-afspraken
+<FilesMatch "^(Dockerfile|\.dockerignore|\.gitignore|AGENTS\.md|CLAUDE\.md|README\.md)$">
+    Require all denied
+</FilesMatch>
