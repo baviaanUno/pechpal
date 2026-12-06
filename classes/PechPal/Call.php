@@ -9,6 +9,15 @@ class Call implements iSaveable
 {
     const STATUSES = ["open", "aangenomen", "onderweg", "afgesloten", "geannuleerd"];
     const OPEN_STATUSES = ["open", "aangenomen", "onderweg"]; // de oproep loopt nog
+
+    // Wat de klant ziet bij elke status (de sleutel = de waarde in de database)
+    const STATUS_LABELS = [
+        "open" => "Wachten op een pechverhelper",
+        "aangenomen" => "Pechverhelper gevonden",
+        "onderweg" => "Pechverhelper is onderweg",
+        "afgesloten" => "Afgehandeld",
+        "geannuleerd" => "Geannuleerd",
+    ];
     const MIN_DESCRIPTION_LENGTH = 10;
     const MAX_DESCRIPTION_LENGTH = 1000;
     const MAX_ADDRESS_LENGTH = 255;
@@ -21,6 +30,14 @@ class Call implements iSaveable
     protected ?float $longitude = null;
     protected string $status = "open";
     protected float $costCompany = 0;
+    protected bool $isExtra = false;
+    protected float $priceCustomer = 0;
+    protected string $timeRequest = "";
+
+    // Extra info, enkel gevuld als de oproep uit de database komt (allForCustomer)
+    protected string $licensePlate = "";
+    protected string $vehicleName = "";       // bv. "Volkswagen Golf"
+    protected ?string $mechanicName = null;   // null zolang niemand de oproep aannam
 
     public function getId(): ?int
     {
@@ -35,6 +52,50 @@ class Call implements iSaveable
     public function getStatus(): string
     {
         return $this->status;
+    }
+
+    /** "open" -> "Wachten op een pechverhelper" */
+    public function getStatusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? $this->status;
+    }
+
+    /** Loopt de oproep nog (open, aangenomen of onderweg)? */
+    public function isOpen(): bool
+    {
+        return in_array($this->status, self::OPEN_STATUSES, true);
+    }
+
+    public function isExtra(): bool
+    {
+        return $this->isExtra;
+    }
+
+    /** Wat de klant betaalt voor deze oproep: 0 of 80 € (extra oproep), excl. btw */
+    public function getPriceCustomer(): float
+    {
+        return $this->priceCustomer;
+    }
+
+    /** Wanneer de oproep geplaatst werd, bv. "2026-12-06 14:05:00" */
+    public function getTimeRequest(): string
+    {
+        return $this->timeRequest;
+    }
+
+    public function getLicensePlate(): string
+    {
+        return $this->licensePlate;
+    }
+
+    public function getVehicleName(): string
+    {
+        return $this->vehicleName;
+    }
+
+    public function getMechanicName(): ?string
+    {
+        return $this->mechanicName;
     }
 
     public function getDescription(): string
@@ -143,5 +204,45 @@ class Call implements iSaveable
                                               WHERE s.vehicle_id = ? AND c.status IN ('open', 'aangenomen', 'onderweg')");
         $stmt->execute([$vehicleId]);
         return $stmt->fetchColumn() > 0;
+    }
+
+    /** @return Call[] alle oproepen van één klant, de nieuwste eerst */
+    public static function allForCustomer(int $customerId): array
+    {
+        $stmt = Db::getConnection()->prepare(
+            "SELECT c.*, v.license_plate, v.brand, v.model,
+                    m.firstname AS mechanic_firstname, m.lastname AS mechanic_lastname
+             FROM calls c
+             JOIN subscriptions s ON s.id = c.subscription_id
+             JOIN vehicles v ON v.id = s.vehicle_id
+             LEFT JOIN mechanics m ON m.id = c.mechanic_id
+             WHERE v.customer_id = ?
+             ORDER BY c.time_request DESC, c.id DESC"
+        );
+        $stmt->execute([$customerId]);
+        return array_map([self::class, "fromRow"], $stmt->fetchAll());
+    }
+
+    /** Maakt een Call-object van een rij uit de database (zonder de controles van de setters) */
+    protected static function fromRow(array $row): Call
+    {
+        $call = new Call();
+        $call->id = (int)$row["id"];
+        $call->subscriptionId = (int)$row["subscription_id"];
+        $call->description = $row["description"];
+        $call->address = $row["address"];
+        $call->latitude = $row["latitude"] !== null ? (float)$row["latitude"] : null;
+        $call->longitude = $row["longitude"] !== null ? (float)$row["longitude"] : null;
+        $call->status = $row["status"];
+        $call->costCompany = (float)$row["cost_company"];
+        $call->isExtra = (bool)$row["is_extra"];
+        $call->priceCustomer = (float)$row["price_customer"];
+        $call->timeRequest = $row["time_request"];
+        $call->licensePlate = $row["license_plate"];
+        $call->vehicleName = $row["brand"] . " " . $row["model"];
+        $call->mechanicName = $row["mechanic_firstname"] !== null
+            ? $row["mechanic_firstname"] . " " . $row["mechanic_lastname"]
+            : null;
+        return $call;
     }
 }
