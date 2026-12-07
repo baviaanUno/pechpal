@@ -22,6 +22,13 @@ try {
     throw new \Exception("Het aantal openstaande facturen kon niet worden opgehaald.");
 }
 
+try {
+    $unpaidInvoiceTotal = Invoice::getUnpaidTotal();
+} catch (\Throwable $e) {
+    error_log($e);
+    throw new \Exception("Het totaalbedrag van openstaande facturen kon niet worden opgehaald.");
+}
+
 $title = "Dashboard";
 $active = "Dashboard";
 include_once(__DIR__ . "/../templates/header.php");
@@ -41,6 +48,7 @@ include_once(__DIR__ . "/../templates/header.php");
     <section class="card center" aria-label="Aantal openstaande facturen">
         <strong><?= e((string) $unpaidInvoiceCount) ?></strong>
         <p class="small muted">openstaande facturen</p>
+        <p class="small muted">Totaal verschuldigd: <?= e(euro($unpaidInvoiceTotal)) ?></p>
     </section>
 </main>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>
