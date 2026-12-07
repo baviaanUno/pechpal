@@ -18,8 +18,13 @@ include_once(__DIR__ . "/../templates/header.php");
     <a class="small" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
 </header>
 <main class="content">
-    <div class="card center">
-        <p class="small muted">Hier komen straks omzet, kosten en winst.</p>
-    </div>
+    <section class="card center" id="completed-calls"
+             data-api="<?= e(url("/api/completed_calls.php")) ?>"
+             data-login="<?= e(url("/index.php")) ?>">
+        <p class="small muted">Afgehandelde oproepen</p>
+        <strong id="completed-calls-count">Laden…</strong>
+        <p class="small muted" id="completed-calls-status" role="status" aria-live="polite"></p>
+    </section>
 </main>
+<script src="<?= e(url("/assets/js/completed-calls.js")) ?>"></script>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>
