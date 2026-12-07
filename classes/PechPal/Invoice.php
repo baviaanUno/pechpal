@@ -118,6 +118,13 @@ class Invoice implements iSaveable
         return $this;
     }
 
+    public static function countUnpaid(): int
+    {
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM invoices WHERE paid = 0");
+        $stmt->execute();
+        return (int)$stmt->fetchColumn();
+    }
+
     public function save(): void
     {
         $conn = Db::getConnection();
