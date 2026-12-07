@@ -3,8 +3,16 @@
 include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
+use PechPal\Customer;
 
 Auth::requireRole("medewerker", "admin");
+
+try {
+    $customerCount = count(Customer::getAll());
+} catch (\Throwable $e) {
+    error_log($e);
+    throw new \Exception("Het aantal klanten kon niet worden opgehaald.");
+}
 
 $title = "Dashboard";
 $active = "Dashboard";
@@ -18,8 +26,9 @@ include_once(__DIR__ . "/../templates/header.php");
     <a class="small" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
 </header>
 <main class="content">
-    <div class="card center">
-        <p class="small muted">Hier komen straks omzet, kosten en winst.</p>
-    </div>
+    <section class="card center" aria-label="Aantal geregistreerde klanten">
+        <strong><?= e((string) $customerCount) ?></strong>
+        <p class="small muted">klanten</p>
+    </section>
 </main>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

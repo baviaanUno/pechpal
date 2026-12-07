@@ -76,6 +76,14 @@ class Customer implements iPerson, iSaveable
         return $row ? self::fromRow($row) : null;
     }
 
+    /** @return Customer[] alle geregistreerde klanten */
+    public static function getAll(): array
+    {
+        $stmt = Db::getConnection()->prepare("SELECT * FROM customers");
+        $stmt->execute();
+        return array_map([self::class, "fromRow"], $stmt->fetchAll());
+    }
+
     protected static function fromRow(array $row): Customer
     {
         $customer = new Customer();
