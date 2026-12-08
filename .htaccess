@@ -4,6 +4,9 @@
 </FilesMatch>
 
 # Online (Railway) niet tonen: bestanden voor Docker, Git en de AI-afspraken
-<FilesMatch "^(Dockerfile|\.dockerignore|\.gitignore|AGENTS\.md|CLAUDE\.md|README\.md)$">
+<FilesMatch "^(Dockerfile|\.dockerignore|\.gitignore|AGENTS\.md|CLAUDE\.md|README\.md|composer\.json|composer\.lock)$">
     Require all denied
 </FilesMatch>
+
+# De map vendor/ (code van Composer) is enkel voor PHP zelf, niet voor de browser
+RedirectMatch 403 /vendor/

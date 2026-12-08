@@ -1,11 +1,13 @@
 <?php
 // Elke pagina begint met: include_once(__DIR__ . "/bootstrap.php");
 
-// 1. Autoloader: PHP laadt een klasse pas als je ze gebruikt.
+// 1. Autoloader van Composer (PSR-4, zie composer.json): PHP laadt een klasse pas als je ze gebruikt.
 //    PechPal\Db  ->  classes/PechPal/Db.php
-spl_autoload_register(function ($class) {
-    include_once(__DIR__ . "/classes/" . str_replace("\\", "/", $class) . ".php");
-});
+//    De map vendor/ staat niet op GitHub: maak ze met "composer dump-autoload".
+if (!file_exists(__DIR__ . "/vendor/autoload.php")) {
+    exit("Voer eerst 'composer dump-autoload' uit in de projectmap.");
+}
+require __DIR__ . "/vendor/autoload.php";
 
 // 2. Instellingen
 //    Lokaal (XAMPP): uit config.php (staat niet op GitHub).

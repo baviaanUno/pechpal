@@ -16,16 +16,23 @@ Webapp voor pechverhelping (schoolopdracht Backend)
 ## Installeren (XAMPP)
 
 1. Clone de repo in `htdocs`, zodat het project in `htdocs/pechpal` staat.
-2. Kopieer `config.example.php` naar `config.php` en vul je databasegegevens in.
-3. Maak in phpMyAdmin een database `pechpal` en importeer `database/schema.sql`.
-4. Voer vanuit de projectmap het seed-script uit:
+2. Installeer [Composer](https://getcomposer.org/download/) en voer in de projectmap uit:
+   ```
+   composer dump-autoload
+   ```
+   Dat maakt `vendor/autoload.php`, de autoloader voor alle klassen (PSR-4, zie `composer.json`).
+   De map `vendor/` staat niet op GitHub: iedereen maakt ze zelf met dit commando.
+3. Kopieer `config.example.php` naar `config.php` en vul je databasegegevens in.
+4. Maak in phpMyAdmin een database `pechpal` en importeer `database/schema.sql`.
+5. Voer vanuit de projectmap het seed-script uit:
    - Windows: `C:\xampp\php\php.exe database\seed.php`
    - Mac: `/Applications/XAMPP/xamppfiles/bin/php database/seed.php`
-5. Open http://localhost/pechpal/
+6. Open http://localhost/pechpal/
 
 ## Online zetten (Railway)
 
 De app draait op [Railway](https://railway.com) (gratis Free plan) met de `Dockerfile` in deze repo.
+De Dockerfile voert zelf `composer dump-autoload --optimize` uit.
 Elke push naar `main` wordt automatisch online gezet.
 
 1. Railway-project met twee diensten: de app (deze GitHub-repo) en een **MySQL**-database.

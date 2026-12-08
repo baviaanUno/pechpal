@@ -12,8 +12,15 @@ RUN a2dismod mpm_event mpm_worker || true \
     && a2enmod mpm_prefork rewrite \
     && sed -ri 's!AllowOverride None!AllowOverride All!g' /etc/apache2/apache2.conf
 
-# De code van PechPal in de webmap (zonder config.php: zie .dockerignore)
+# Composer (enkel het programma, uit de officiële Composer-image)
+COPY --from=composer:2 /usr/bin/composer /usr/local/bin/composer
+
+# De code van PechPal in de webmap (zonder config.php en vendor/: zie .dockerignore)
 COPY . /var/www/html/
+
+# De autoloader van Composer maken (PSR-4, zie composer.json). --optimize = een vaste lijst van alle klassen.
+WORKDIR /var/www/html
+RUN COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload --optimize --no-interaction
 
 # Startscript: luistert op de poort die Railway kiest ($PORT)
 COPY docker/start.sh /usr/local/bin/start-pechpal
