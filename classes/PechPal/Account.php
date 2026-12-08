@@ -36,8 +36,10 @@ class Account implements iSaveable
         if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
             throw new \Exception("Geef een geldig e-mailadres in.");
         }
-        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM accounts WHERE email = ? AND id <> ?");
-        $stmt->execute([$email, $this->id ?? 0]);
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM accounts WHERE email = :email AND id <> :id");
+        $stmt->bindValue(":email", $email);
+        $stmt->bindValue(":id", $this->id ?? 0, \PDO::PARAM_INT);
+        $stmt->execute();
         if ($stmt->fetchColumn() > 0) {
             throw new \Exception("Er bestaat al een account met dit e-mailadres.");
         }
@@ -81,19 +83,27 @@ class Account implements iSaveable
     {
         $conn = Db::getConnection();
         if ($this->id === null) {
-            $stmt = $conn->prepare("INSERT INTO accounts (email, password, role) VALUES (?, ?, ?)");
-            $stmt->execute([$this->email, $this->passwordHash, $this->role]);
+            $stmt = $conn->prepare("INSERT INTO accounts (email, password, role) VALUES (:email, :password, :role)");
+            $stmt->bindValue(":email", $this->email);
+            $stmt->bindValue(":password", $this->passwordHash);
+            $stmt->bindValue(":role", $this->role);
+            $stmt->execute();
             $this->id = (int)$conn->lastInsertId();
         } else {
-            $stmt = $conn->prepare("UPDATE accounts SET email = ?, password = ?, role = ? WHERE id = ?");
-            $stmt->execute([$this->email, $this->passwordHash, $this->role, $this->id]);
+            $stmt = $conn->prepare("UPDATE accounts SET email = :email, password = :password, role = :role WHERE id = :id");
+            $stmt->bindValue(":email", $this->email);
+            $stmt->bindValue(":password", $this->passwordHash);
+            $stmt->bindValue(":role", $this->role);
+            $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $stmt->execute();
         }
     }
 
     public static function findByEmail(string $email): ?Account
     {
-        $stmt = Db::getConnection()->prepare("SELECT * FROM accounts WHERE email = ?");
-        $stmt->execute([trim($email)]);
+        $stmt = Db::getConnection()->prepare("SELECT * FROM accounts WHERE email = :email");
+        $stmt->bindValue(":email", trim($email));
+        $stmt->execute();
         $row = $stmt->fetch();
         return $row ? self::fromRow($row) : null;
     }

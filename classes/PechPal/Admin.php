@@ -37,12 +37,19 @@ class Admin implements iPerson, iSaveable
     {
         $conn = Db::getConnection();
         if ($this->id === null) {
-            $stmt = $conn->prepare("INSERT INTO employees (account_id, firstname, lastname) VALUES (?, ?, ?)");
-            $stmt->execute([$this->accountId, $this->firstname, $this->lastname]);
+            $stmt = $conn->prepare("INSERT INTO employees (account_id, firstname, lastname)
+                                    VALUES (:account_id, :firstname, :lastname)");
+            $stmt->bindValue(":account_id", $this->accountId, \PDO::PARAM_INT);
+            $stmt->bindValue(":firstname", $this->firstname);
+            $stmt->bindValue(":lastname", $this->lastname);
+            $stmt->execute();
             $this->id = (int)$conn->lastInsertId();
         } else {
-            $stmt = $conn->prepare("UPDATE employees SET firstname = ?, lastname = ? WHERE id = ?");
-            $stmt->execute([$this->firstname, $this->lastname, $this->id]);
+            $stmt = $conn->prepare("UPDATE employees SET firstname = :firstname, lastname = :lastname WHERE id = :id");
+            $stmt->bindValue(":firstname", $this->firstname);
+            $stmt->bindValue(":lastname", $this->lastname);
+            $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $stmt->execute();
         }
     }
 }
