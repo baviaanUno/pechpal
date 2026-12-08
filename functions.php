@@ -1,7 +1,13 @@
 <?php
 // Kleine hulpfuncties die we op elke pagina gebruiken.
 
-/** Tekst veilig tonen in HTML (beschermt tegen XSS). */
+/**
+ * OUTPUT-ESCAPING: e() is onze korte naam voor htmlspecialchars().
+ * Elke waarde die we in HTML tonen (invoer van gebruikers, waarden uit de database, foutmeldingen, links)
+ * gaat door deze functie. Zo worden < > & " ' omgezet naar &lt; &gt; &amp; &quot; &#039;
+ * en kan niemand HTML of JavaScript in een pagina binnensmokkelen (XSS).
+ * Gebruik in een pagina: <?= e($vehicle->getBrand()) ?>
+ */
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? "", ENT_QUOTES, "UTF-8");
