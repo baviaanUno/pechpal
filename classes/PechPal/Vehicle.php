@@ -168,6 +168,46 @@ class Vehicle implements iSaveable
         return $this;
     }
 
+    // De velden van het voertuigformulier (K04): naam in het formulier => setter die het veld controleert
+    const FORM_FIELDS = [
+        "license_plate" => "setLicensePlate",
+        "type" => "setType",
+        "brand" => "setBrand",
+        "model" => "setModel",
+        "fuel" => "setFuel",
+    ];
+
+    /**
+     * Vult het voertuig met de waarden uit een formulier (bv. $_POST) via de setters.
+     * Elke setter controleert zijn eigen veld. Geeft de fouten per veld terug, bv. ["brand" => "Vul het merk in."].
+     * Een lege array = alles in orde.
+     */
+    public function fillFromForm(array $input): array
+    {
+        $errors = [];
+        foreach (self::FORM_FIELDS as $field => $setter) {
+            $value = is_string($input[$field] ?? null) ? $input[$field] : ""; // nooit een array
+            try {
+                $this->$setter($value);
+            } catch (\Exception $e) {
+                $errors[$field] = $e->getMessage();
+            }
+        }
+        return $errors;
+    }
+
+    /** De huidige waarden in de vorm die het formulier verwacht (om "Voertuig bewerken" in te vullen) */
+    public function toFormValues(): array
+    {
+        return [
+            "license_plate" => $this->licensePlate,
+            "type" => $this->type,
+            "brand" => $this->brand,
+            "model" => $this->model,
+            "fuel" => $this->fuel,
+        ];
+    }
+
     public function hasActiveSubscription(): bool
     {
         return $this->activeSubscriptionId !== null;
