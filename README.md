@@ -4,6 +4,15 @@ Webapp voor pechverhelping (schoolopdracht Backend)
 
 **Online:** https://pechpal-production.up.railway.app
 
+## Team
+
+| Naam | GitHub |
+| --- | --- |
+| Lars Bouvier | [@baviaanUno] |
+| Rens Lettanie | [@RensStudentThomas] |
+| Gitte Van de Velde | [@vdvgitte] |
+| Warre Gantois | [@warregantois] |
+
 ## Installeren (XAMPP)
 
 1. Clone de repo in `htdocs`, zodat het project in `htdocs/pechpal` staat.
@@ -20,7 +29,7 @@ De app draait op [Railway](https://railway.com) (gratis Free plan) met de `Docke
 Elke push naar `main` wordt automatisch online gezet.
 
 1. Railway-project met twee diensten: de app (deze GitHub-repo) en een **MySQL**-database.
-2. Variabelen van de app (verwijzingen naar de database, er staat geen wachtwoord in de code):
+2. Variabelen van de app:
    ```
    MYSQLHOST=${{MySQL.MYSQLHOST}}
    MYSQLPORT=${{MySQL.MYSQLPORT}}
@@ -32,8 +41,6 @@ Elke push naar `main` wordt automatisch online gezet.
 3. Bij de eerste start maakt `database/install.php` de tabellen en de demo-data aan.
    Daarna verandert het script niets meer, zodat de online data bewaard blijft.
 
-Let op: op het Free plan valt de app na 5 à 10 minuten zonder bezoekers in slaap.
-Het eerste bezoek daarna duurt een paar seconden langer.
 
 ## Demo-accounts
 
