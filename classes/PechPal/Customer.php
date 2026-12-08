@@ -36,12 +36,19 @@ class Customer implements iPerson, iSaveable
     {
         $conn = Db::getConnection();
         if ($this->id === null) {
-            $stmt = $conn->prepare("INSERT INTO customers (account_id, firstname, lastname) VALUES (?, ?, ?)");
-            $stmt->execute([$this->accountId, $this->firstname, $this->lastname]);
+            $stmt = $conn->prepare("INSERT INTO customers (account_id, firstname, lastname)
+                                    VALUES (:account_id, :firstname, :lastname)");
+            $stmt->bindValue(":account_id", $this->accountId, \PDO::PARAM_INT);
+            $stmt->bindValue(":firstname", $this->firstname);
+            $stmt->bindValue(":lastname", $this->lastname);
+            $stmt->execute();
             $this->id = (int)$conn->lastInsertId();
         } else {
-            $stmt = $conn->prepare("UPDATE customers SET firstname = ?, lastname = ? WHERE id = ?");
-            $stmt->execute([$this->firstname, $this->lastname, $this->id]);
+            $stmt = $conn->prepare("UPDATE customers SET firstname = :firstname, lastname = :lastname WHERE id = :id");
+            $stmt->bindValue(":firstname", $this->firstname);
+            $stmt->bindValue(":lastname", $this->lastname);
+            $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $stmt->execute();
         }
     }
 
@@ -70,8 +77,9 @@ class Customer implements iPerson, iSaveable
 
     public static function findByAccountId(int $accountId): ?Customer
     {
-        $stmt = Db::getConnection()->prepare("SELECT * FROM customers WHERE account_id = ?");
-        $stmt->execute([$accountId]);
+        $stmt = Db::getConnection()->prepare("SELECT * FROM customers WHERE account_id = :account_id");
+        $stmt->bindValue(":account_id", $accountId, \PDO::PARAM_INT);
+        $stmt->execute();
         $row = $stmt->fetch();
         return $row ? self::fromRow($row) : null;
     }
