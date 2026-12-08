@@ -16,19 +16,7 @@ $id = get_int("id");
 $vehicle = $id === null ? null : Vehicle::findForCustomer($id, $customer->getId());
 
 if ($vehicle === null) {
-    http_response_code(404);
-    $title = "Niet gevonden";
-    $active = "Voertuigen";
-    include_once(__DIR__ . "/../templates/header.php");
-    ?>
-    <header class="header">
-        <a class="back" href="<?= e(url("/klant/voertuigen.php")) ?>" aria-label="Terug">‹</a>
-        <h1>Niet gevonden</h1>
-    </header>
-    <main class="content"><p class="muted">Dit voertuig bestaat niet of is niet van jou.</p></main>
-    <?php
-    include_once(__DIR__ . "/../templates/footer.php");
-    exit;
+    not_found("Dit voertuig bestaat niet of is niet van jou.", "/klant/voertuigen.php", "Voertuigen");
 }
 
 $errors = [];
