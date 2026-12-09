@@ -54,9 +54,12 @@ class Subscription
         // Hoeveel ANDERE voertuigen van deze klant hebben vandaag een actief lidmaatschap?
         $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM subscriptions s
                                               JOIN vehicles v ON v.id = s.vehicle_id
-                                              WHERE v.customer_id = ? AND v.id <> ?
-                                                AND ? BETWEEN s.start_date AND s.end_date");
-        $stmt->execute([$customerId, $vehicleId, date("Y-m-d")]);
+                                              WHERE v.customer_id = :customer_id AND v.id <> :vehicle_id
+                                                AND :today BETWEEN s.start_date AND s.end_date");
+        $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->bindValue(":vehicle_id", $vehicleId, \PDO::PARAM_INT);
+        $stmt->bindValue(":today", date("Y-m-d"));
+        $stmt->execute();
         $hasOtherMembership = $stmt->fetchColumn() > 0;
 
         $discount = $hasOtherMembership ? $tariff->getExtraVehicleDiscountPct() : 0.0;
@@ -99,9 +102,13 @@ class Subscription
         try {
             // 1. het lidmaatschap
             $stmt = $conn->prepare("INSERT INTO subscriptions (vehicle_id, start_date, end_date, price_excl, discount_pct)
-                                    VALUES (?, ?, ?, ?, ?)");
-            $stmt->execute([$vehicleId, $subscription->startDate, $subscription->endDate,
-                            $subscription->priceExcl, $subscription->discountPct]);
+                                    VALUES (:vehicle_id, :start_date, :end_date, :price_excl, :discount_pct)");
+            $stmt->bindValue(":vehicle_id", $vehicleId, \PDO::PARAM_INT);
+            $stmt->bindValue(":start_date", $subscription->startDate);
+            $stmt->bindValue(":end_date", $subscription->endDate);
+            $stmt->bindValue(":price_excl", $subscription->priceExcl);
+            $stmt->bindValue(":discount_pct", $subscription->discountPct);
+            $stmt->execute();
             $subscription->id = (int)$conn->lastInsertId();
 
             // 2. de betaalde factuur (method chaining)
@@ -130,10 +137,13 @@ class Subscription
     {
         $stmt = Db::getConnection()->prepare("SELECT s.* FROM subscriptions s
                                               JOIN vehicles v ON v.id = s.vehicle_id
-                                              WHERE v.id = ? AND v.customer_id = ?
-                                                AND ? BETWEEN s.start_date AND s.end_date
+                                              WHERE v.id = :vehicle_id AND v.customer_id = :customer_id
+                                                AND :today BETWEEN s.start_date AND s.end_date
                                               ORDER BY s.end_date DESC LIMIT 1");
-        $stmt->execute([$vehicleId, $customerId, date("Y-m-d")]);
+        $stmt->bindValue(":vehicle_id", $vehicleId, \PDO::PARAM_INT);
+        $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->bindValue(":today", date("Y-m-d"));
+        $stmt->execute();
         $row = $stmt->fetch();
         return $row ? self::fromRow($row) : null;
     }

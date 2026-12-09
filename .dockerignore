@@ -2,6 +2,7 @@
 .git
 .github
 config.php
+vendor
 uploads/*
 !uploads/.htaccess
 .vscode

@@ -36,12 +36,19 @@ class Customer implements iPerson, iSaveable
     {
         $conn = Db::getConnection();
         if ($this->id === null) {
-            $stmt = $conn->prepare("INSERT INTO customers (account_id, firstname, lastname) VALUES (?, ?, ?)");
-            $stmt->execute([$this->accountId, $this->firstname, $this->lastname]);
+            $stmt = $conn->prepare("INSERT INTO customers (account_id, firstname, lastname)
+                                    VALUES (:account_id, :firstname, :lastname)");
+            $stmt->bindValue(":account_id", $this->accountId, \PDO::PARAM_INT);
+            $stmt->bindValue(":firstname", $this->firstname);
+            $stmt->bindValue(":lastname", $this->lastname);
+            $stmt->execute();
             $this->id = (int)$conn->lastInsertId();
         } else {
-            $stmt = $conn->prepare("UPDATE customers SET firstname = ?, lastname = ? WHERE id = ?");
-            $stmt->execute([$this->firstname, $this->lastname, $this->id]);
+            $stmt = $conn->prepare("UPDATE customers SET firstname = :firstname, lastname = :lastname WHERE id = :id");
+            $stmt->bindValue(":firstname", $this->firstname);
+            $stmt->bindValue(":lastname", $this->lastname);
+            $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $stmt->execute();
         }
     }
 
@@ -70,10 +77,50 @@ class Customer implements iPerson, iSaveable
 
     public static function findByAccountId(int $accountId): ?Customer
     {
-        $stmt = Db::getConnection()->prepare("SELECT * FROM customers WHERE account_id = ?");
-        $stmt->execute([$accountId]);
+        $stmt = Db::getConnection()->prepare("SELECT * FROM customers WHERE account_id = :account_id");
+        $stmt->bindValue(":account_id", $accountId, \PDO::PARAM_INT);
+        $stmt->execute();
         $row = $stmt->fetch();
         return $row ? self::fromRow($row) : null;
+    }
+
+    /** @return Customer[] alle geregistreerde klanten */
+    public static function getAll(): array
+    {
+        $stmt = Db::getConnection()->prepare("SELECT * FROM customers");
+        $stmt->execute();
+        return array_map([self::class, "fromRow"], $stmt->fetchAll());
+    }
+
+    /**
+     * Overzicht voor de admin: elke klant met e-mailadres en aantal oproepen.
+     * Met $search filter je op naam of e-mailadres. Leeg = alle klanten.
+     *
+     * @return array[] rijen met id, firstname, lastname, email en call_count
+     */
+    public static function getOverview(string $search = ""): array
+    {
+        // % betekent "eender welke tekst". addcslashes() zorgt dat een % of _ die de admin typt gewone tekst blijft.
+        $like = "%" . addcslashes(trim($search), "%_\\") . "%";
+
+        // LEFT JOIN: ook klanten zonder voertuig of oproep blijven in de lijst (met 0 oproepen)
+        $stmt = Db::getConnection()->prepare(
+            "SELECT customers.id, customers.firstname, customers.lastname, accounts.email,
+                    COUNT(calls.id) AS call_count
+             FROM customers
+             INNER JOIN accounts ON accounts.id = customers.account_id
+             LEFT JOIN vehicles ON vehicles.customer_id = customers.id
+             LEFT JOIN subscriptions ON subscriptions.vehicle_id = vehicles.id
+             LEFT JOIN calls ON calls.subscription_id = subscriptions.id AND calls.status <> 'geannuleerd'
+             WHERE CONCAT(customers.firstname, ' ', customers.lastname) LIKE :name
+                OR accounts.email LIKE :email
+             GROUP BY customers.id, customers.firstname, customers.lastname, accounts.email
+             ORDER BY customers.lastname, customers.firstname"
+        );
+        $stmt->bindValue(":name", $like);
+        $stmt->bindValue(":email", $like);
+        $stmt->execute();
+        return $stmt->fetchAll();
     }
 
     protected static function fromRow(array $row): Customer

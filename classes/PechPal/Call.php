@@ -189,9 +189,18 @@ class Call implements iSaveable
         $conn = Db::getConnection();
         $stmt = $conn->prepare("INSERT INTO calls (subscription_id, latitude, longitude, address, description,
                                                    status, cost_company, time_request)
-                                VALUES (?, ?, ?, ?, ?, ?, ?, ?)");
-        $stmt->execute([$this->subscriptionId, $this->latitude, $this->longitude, $this->address, $this->description,
-                        $this->status, $this->costCompany, date("Y-m-d H:i:s")]);
+                                VALUES (:subscription_id, :latitude, :longitude, :address, :description,
+                                        :status, :cost_company, :time_request)");
+        $stmt->bindValue(":subscription_id", $this->subscriptionId, \PDO::PARAM_INT);
+        // GPS en adres mogen leeg zijn (NULL), maar niet allebei: dat controleert place()
+        $stmt->bindValue(":latitude", $this->latitude, $this->latitude === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        $stmt->bindValue(":longitude", $this->longitude, $this->longitude === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        $stmt->bindValue(":address", $this->address, $this->address === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+        $stmt->bindValue(":description", $this->description);
+        $stmt->bindValue(":status", $this->status);
+        $stmt->bindValue(":cost_company", $this->costCompany);
+        $stmt->bindValue(":time_request", date("Y-m-d H:i:s"));
+        $stmt->execute();
         $this->id = (int)$conn->lastInsertId();
         // status aanpassen (aannemen, afsluiten ...) komt in latere issues
     }
@@ -201,8 +210,10 @@ class Call implements iSaveable
     {
         $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM calls c
                                               JOIN subscriptions s ON s.id = c.subscription_id
-                                              WHERE s.vehicle_id = ? AND c.status IN ('open', 'aangenomen', 'onderweg')");
-        $stmt->execute([$vehicleId]);
+                                              WHERE s.vehicle_id = :vehicle_id
+                                                AND c.status IN ('open', 'aangenomen', 'onderweg')");
+        $stmt->bindValue(":vehicle_id", $vehicleId, \PDO::PARAM_INT);
+        $stmt->execute();
         return $stmt->fetchColumn() > 0;
     }
 
@@ -228,9 +239,10 @@ class Call implements iSaveable
     public static function allForCustomer(int $customerId): array
     {
         $stmt = Db::getConnection()->prepare(self::selectSql() . "
-             WHERE v.customer_id = ?
+             WHERE v.customer_id = :customer_id
              ORDER BY c.time_request DESC, c.id DESC");
-        $stmt->execute([$customerId]);
+        $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->execute();
         return array_map([self::class, "fromRow"], $stmt->fetchAll());
     }
 

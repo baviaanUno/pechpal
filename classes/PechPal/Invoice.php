@@ -118,6 +118,43 @@ class Invoice implements iSaveable
         return $this;
     }
 
+    public static function countUnpaid(): int
+    {
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM invoices WHERE paid = 0");
+        $stmt->execute();
+        return (int)$stmt->fetchColumn();
+    }
+
+    public static function getUnpaidTotal(): float
+    {
+        $stmt = Db::getConnection()->prepare("SELECT COALESCE(SUM(amount_incl), 0) FROM invoices WHERE paid = 0");
+        $stmt->execute();
+        return (float)$stmt->fetchColumn();
+    }
+
+    /** @return array<int, array<string, mixed>> Facturen inclusief klantnaam */
+    public static function getByStatus(?string $status = null): array
+    {
+        if ($status !== null && $status !== "openstaand") {
+            throw new \Exception("Onbekende factuurstatus.");
+        }
+
+        $sql = "SELECT i.*, CONCAT(c.firstname, ' ', c.lastname) AS customer_name
+                FROM invoices i
+                JOIN customers c ON c.id = i.customer_id";
+        if ($status === "openstaand") {
+            $sql .= " WHERE i.paid = :paid";
+        }
+        $sql .= " ORDER BY i.invoice_date DESC, i.id DESC";
+
+        $stmt = Db::getConnection()->prepare($sql);
+        if ($status === "openstaand") {
+            $stmt->bindValue(":paid", 0, \PDO::PARAM_INT);
+        }
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     public function save(): void
     {
         $conn = Db::getConnection();
@@ -125,13 +162,28 @@ class Invoice implements iSaveable
             $this->invoiceDate = $this->invoiceDate ?: date("Y-m-d");
             $stmt = $conn->prepare("INSERT INTO invoices (customer_id, subscription_id, call_id, type, amount_excl, vat_pct,
                                                           amount_incl, invoice_date, paid, paid_date)
-                                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
-            $stmt->execute([$this->customerId, $this->subscriptionId, $this->callId, $this->type, $this->amountExcl,
-                            $this->vatPct, $this->getAmountIncl(), $this->invoiceDate, (int)$this->paid, $this->paidDate]);
+                                    VALUES (:customer_id, :subscription_id, :call_id, :type, :amount_excl, :vat_pct,
+                                            :amount_incl, :invoice_date, :paid, :paid_date)");
+            $stmt->bindValue(":customer_id", $this->customerId, \PDO::PARAM_INT);
+            // subscription_id en call_id mogen leeg zijn (NULL): dan binden we ze als PARAM_NULL
+            $stmt->bindValue(":subscription_id", $this->subscriptionId,
+                             $this->subscriptionId === null ? \PDO::PARAM_NULL : \PDO::PARAM_INT);
+            $stmt->bindValue(":call_id", $this->callId, $this->callId === null ? \PDO::PARAM_NULL : \PDO::PARAM_INT);
+            $stmt->bindValue(":type", $this->type);
+            $stmt->bindValue(":amount_excl", $this->amountExcl);
+            $stmt->bindValue(":vat_pct", $this->vatPct);
+            $stmt->bindValue(":amount_incl", $this->getAmountIncl());
+            $stmt->bindValue(":invoice_date", $this->invoiceDate);
+            $stmt->bindValue(":paid", (int)$this->paid, \PDO::PARAM_INT);
+            $stmt->bindValue(":paid_date", $this->paidDate, $this->paidDate === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+            $stmt->execute();
             $this->id = (int)$conn->lastInsertId();
         } else {
-            $stmt = $conn->prepare("UPDATE invoices SET paid = ?, paid_date = ? WHERE id = ?");
-            $stmt->execute([(int)$this->paid, $this->paidDate, $this->id]);
+            $stmt = $conn->prepare("UPDATE invoices SET paid = :paid, paid_date = :paid_date WHERE id = :id");
+            $stmt->bindValue(":paid", (int)$this->paid, \PDO::PARAM_INT);
+            $stmt->bindValue(":paid_date", $this->paidDate, $this->paidDate === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
+            $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $stmt->execute();
         }
     }
 }

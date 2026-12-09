@@ -54,12 +54,22 @@ class Pechverhelper implements iPerson, iSaveable
     {
         $conn = Db::getConnection();
         if ($this->id === null) {
-            $stmt = $conn->prepare("INSERT INTO mechanics (account_id, firstname, lastname, status) VALUES (?, ?, ?, ?)");
-            $stmt->execute([$this->accountId, $this->firstname, $this->lastname, $this->status]);
+            $stmt = $conn->prepare("INSERT INTO mechanics (account_id, firstname, lastname, status)
+                                    VALUES (:account_id, :firstname, :lastname, :status)");
+            $stmt->bindValue(":account_id", $this->accountId, \PDO::PARAM_INT);
+            $stmt->bindValue(":firstname", $this->firstname);
+            $stmt->bindValue(":lastname", $this->lastname);
+            $stmt->bindValue(":status", $this->status);
+            $stmt->execute();
             $this->id = (int)$conn->lastInsertId();
         } else {
-            $stmt = $conn->prepare("UPDATE mechanics SET firstname = ?, lastname = ?, status = ? WHERE id = ?");
-            $stmt->execute([$this->firstname, $this->lastname, $this->status, $this->id]);
+            $stmt = $conn->prepare("UPDATE mechanics SET firstname = :firstname, lastname = :lastname, status = :status
+                                    WHERE id = :id");
+            $stmt->bindValue(":firstname", $this->firstname);
+            $stmt->bindValue(":lastname", $this->lastname);
+            $stmt->bindValue(":status", $this->status);
+            $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $stmt->execute();
         }
     }
 }

@@ -1,7 +1,13 @@
 <?php
 // Kleine hulpfuncties die we op elke pagina gebruiken.
 
-/** Tekst veilig tonen in HTML (beschermt tegen XSS). */
+/**
+ * OUTPUT-ESCAPING: e() is onze korte naam voor htmlspecialchars().
+ * Elke waarde die we in HTML tonen (invoer van gebruikers, waarden uit de database, foutmeldingen, links)
+ * gaat door deze functie. Zo worden < > & " ' omgezet naar &lt; &gt; &amp; &quot; &#039;
+ * en kan niemand HTML of JavaScript in een pagina binnensmokkelen (XSS).
+ * Gebruik in een pagina: <?= e($vehicle->getBrand()) ?>
+ */
 function e(?string $value): string
 {
     return htmlspecialchars($value ?? "", ENT_QUOTES, "UTF-8");
@@ -17,6 +23,20 @@ function url(string $path = "/"): string
 function redirect(string $path): never
 {
     header("Location: " . url($path));
+    exit;
+}
+
+/**
+ * Toont de pagina "Niet gevonden" (code 404) en stopt.
+ * Voorbeeld: not_found("Dit voertuig bestaat niet of is niet van jou.", "/klant/voertuigen.php", "Voertuigen");
+ */
+function not_found(string $message, string $backPath, string $active = ""): never
+{
+    http_response_code(404);
+    $title = "Niet gevonden";
+    include __DIR__ . "/templates/header.php";
+    include __DIR__ . "/templates/not-found.php";
+    include __DIR__ . "/templates/footer.php";
     exit;
 }
 

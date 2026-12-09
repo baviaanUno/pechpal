@@ -19,9 +19,10 @@ class Tariff
     /** De tarieven die vandaag gelden: de nieuwste rij waarvan valid_from niet in de toekomst ligt */
     public static function current(): Tariff
     {
-        $stmt = Db::getConnection()->prepare("SELECT * FROM tariffs WHERE valid_from <= ?
+        $stmt = Db::getConnection()->prepare("SELECT * FROM tariffs WHERE valid_from <= :today
                                               ORDER BY valid_from DESC, id DESC LIMIT 1");
-        $stmt->execute([date("Y-m-d")]);
+        $stmt->bindValue(":today", date("Y-m-d"));
+        $stmt->execute();
         $row = $stmt->fetch();
         if ($row === false) {
             throw new \Exception("Er zijn nog geen tarieven ingesteld in de tabel tariffs.");

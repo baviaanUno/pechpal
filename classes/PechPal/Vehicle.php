@@ -71,8 +71,10 @@ class Vehicle implements iSaveable
         if ($plate === null) {
             throw new \Exception("Geef een geldige Belgische nummerplaat in, bv. 1-ABC-123.");
         }
-        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM vehicles WHERE license_plate = ? AND id <> ?");
-        $stmt->execute([$plate, $this->id ?? 0]);
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM vehicles WHERE license_plate = :plate AND id <> :id");
+        $stmt->bindValue(":plate", $plate);
+        $stmt->bindValue(":id", $this->id ?? 0, \PDO::PARAM_INT);
+        $stmt->execute();
         if ($stmt->fetchColumn() > 0) {
             throw new \Exception("Deze nummerplaat is al geregistreerd.");
         }
@@ -166,6 +168,46 @@ class Vehicle implements iSaveable
         return $this;
     }
 
+    // De velden van het voertuigformulier (K04): naam in het formulier => setter die het veld controleert
+    const FORM_FIELDS = [
+        "license_plate" => "setLicensePlate",
+        "type" => "setType",
+        "brand" => "setBrand",
+        "model" => "setModel",
+        "fuel" => "setFuel",
+    ];
+
+    /**
+     * Vult het voertuig met de waarden uit een formulier (bv. $_POST) via de setters.
+     * Elke setter controleert zijn eigen veld. Geeft de fouten per veld terug, bv. ["brand" => "Vul het merk in."].
+     * Een lege array = alles in orde.
+     */
+    public function fillFromForm(array $input): array
+    {
+        $errors = [];
+        foreach (self::FORM_FIELDS as $field => $setter) {
+            $value = is_string($input[$field] ?? null) ? $input[$field] : ""; // nooit een array
+            try {
+                $this->$setter($value);
+            } catch (\Exception $e) {
+                $errors[$field] = $e->getMessage();
+            }
+        }
+        return $errors;
+    }
+
+    /** De huidige waarden in de vorm die het formulier verwacht (om "Voertuig bewerken" in te vullen) */
+    public function toFormValues(): array
+    {
+        return [
+            "license_plate" => $this->licensePlate,
+            "type" => $this->type,
+            "brand" => $this->brand,
+            "model" => $this->model,
+            "fuel" => $this->fuel,
+        ];
+    }
+
     public function hasActiveSubscription(): bool
     {
         return $this->activeSubscriptionId !== null;
@@ -205,15 +247,28 @@ class Vehicle implements iSaveable
         try {
             if ($this->id === null) {
                 $stmt = $conn->prepare("INSERT INTO vehicles (customer_id, license_plate, brand, model, fuel, type)
-                                        VALUES (?, ?, ?, ?, ?, ?)");
-                $stmt->execute([$this->customerId, $this->licensePlate, $this->brand, $this->model, $this->fuel, $this->type]);
+                                        VALUES (:customer_id, :plate, :brand, :model, :fuel, :type)");
+                $stmt->bindValue(":customer_id", $this->customerId, \PDO::PARAM_INT);
+                $stmt->bindValue(":plate", $this->licensePlate);
+                $stmt->bindValue(":brand", $this->brand);
+                $stmt->bindValue(":model", $this->model);
+                $stmt->bindValue(":fuel", $this->fuel);
+                $stmt->bindValue(":type", $this->type);
+                $stmt->execute();
                 $this->id = (int)$conn->lastInsertId();
             } else {
                 // customer_id in de WHERE: ook hier kan niemand andermans voertuig aanpassen
-                $stmt = $conn->prepare("UPDATE vehicles SET license_plate = ?, brand = ?, model = ?, fuel = ?, type = ?
-                                        WHERE id = ? AND customer_id = ?");
-                $stmt->execute([$this->licensePlate, $this->brand, $this->model, $this->fuel, $this->type,
-                                $this->id, $this->customerId]);
+                $stmt = $conn->prepare("UPDATE vehicles SET license_plate = :plate, brand = :brand, model = :model,
+                                               fuel = :fuel, type = :type
+                                        WHERE id = :id AND customer_id = :customer_id");
+                $stmt->bindValue(":plate", $this->licensePlate);
+                $stmt->bindValue(":brand", $this->brand);
+                $stmt->bindValue(":model", $this->model);
+                $stmt->bindValue(":fuel", $this->fuel);
+                $stmt->bindValue(":type", $this->type);
+                $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+                $stmt->bindValue(":customer_id", $this->customerId, \PDO::PARAM_INT);
+                $stmt->execute();
             }
         } catch (\PDOException $e) {
             // 23000 = dubbele waarde: twee mensen slaan op hetzelfde moment dezelfde plaat op
@@ -225,23 +280,31 @@ class Vehicle implements iSaveable
     }
 
     /**
-     * Verwijdert het voertuig. Geeft false als het niet mocht (andere klant of lidmaatschapshistoriek).
+     * Verwijdert het voertuig. Gooit een Exception met de reden als het niet mag (lidmaatschapshistoriek).
      * De controle zit IN de query: ook als een pagina canBeDeleted() vergeet, verdwijnt er niets.
      */
-    public function delete(): bool
+    public function delete(): void
     {
+        // :id en :vehicle_id zijn dezelfde waarde, maar elke naam mag maar één keer voorkomen in een query
         $stmt = Db::getConnection()->prepare("DELETE FROM vehicles
-                                              WHERE id = ? AND customer_id = ?
-                                                AND NOT EXISTS (SELECT 1 FROM subscriptions WHERE vehicle_id = ?)");
-        $stmt->execute([$this->id, $this->customerId, $this->id]);
-        return $stmt->rowCount() === 1;
+                                              WHERE id = :id AND customer_id = :customer_id
+                                                AND NOT EXISTS (SELECT 1 FROM subscriptions WHERE vehicle_id = :vehicle_id)");
+        $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+        $stmt->bindValue(":customer_id", $this->customerId, \PDO::PARAM_INT);
+        $stmt->bindValue(":vehicle_id", $this->id, \PDO::PARAM_INT);
+        $stmt->execute();
+        if ($stmt->rowCount() !== 1) {
+            throw new \Exception("Dit voertuig heeft een lidmaatschapshistoriek en kan niet verwijderd worden.");
+        }
     }
 
     /** @return Vehicle[] alle voertuigen van één klant, met de info over hun lidmaatschap */
     public static function allForCustomer(int $customerId): array
     {
-        $stmt = Db::getConnection()->prepare(self::selectSql() . " WHERE v.customer_id = ? ORDER BY v.id");
-        $stmt->execute([date("Y-m-d"), $customerId]);
+        $stmt = Db::getConnection()->prepare(self::selectSql() . " WHERE v.customer_id = :customer_id ORDER BY v.id");
+        $stmt->bindValue(":today", date("Y-m-d"));
+        $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->execute();
         return array_map([self::class, "fromRow"], $stmt->fetchAll());
     }
 
@@ -251,15 +314,18 @@ class Vehicle implements iSaveable
      */
     public static function findForCustomer(int $id, int $customerId): ?Vehicle
     {
-        $stmt = Db::getConnection()->prepare(self::selectSql() . " WHERE v.id = ? AND v.customer_id = ?");
-        $stmt->execute([date("Y-m-d"), $id, $customerId]);
+        $stmt = Db::getConnection()->prepare(self::selectSql() . " WHERE v.id = :id AND v.customer_id = :customer_id");
+        $stmt->bindValue(":today", date("Y-m-d"));
+        $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
+        $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->execute();
         $row = $stmt->fetch();
         return $row ? self::fromRow($row) : null;
     }
 
     /**
      * Voertuig + zijn actieve lidmaatschap (als dat er is) + extra info.
-     * De eerste ? is de datum van vandaag: "actief" = vandaag ligt tussen start_date en end_date.
+     * :today is de datum van vandaag: "actief" = vandaag ligt tussen start_date en end_date.
      */
     protected static function selectSql(): string
     {
@@ -273,7 +339,7 @@ class Vehicle implements iSaveable
                 FROM vehicles v
                 LEFT JOIN subscriptions s ON s.id = (
                     SELECT s3.id FROM subscriptions s3
-                    WHERE s3.vehicle_id = v.id AND ? BETWEEN s3.start_date AND s3.end_date
+                    WHERE s3.vehicle_id = v.id AND :today BETWEEN s3.start_date AND s3.end_date
                     ORDER BY s3.end_date DESC LIMIT 1
                 )";
     }

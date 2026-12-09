@@ -8,7 +8,7 @@ Follow these rules in every file you write or change:
 - **Escape all output:** everything after `<?=` goes through `e()` (= `htmlspecialchars()`): user input, values from the database, error messages and links (`<?= e(url("/...")) ?>`). Only exceptions: `Csrf::field()` and fixed HTML written in our own code (like the SVG icons).
 - **Validate all input on the server:** never trust `$_POST` or `$_GET`. Read form fields with `post()` and ids from the URL with `get_int()`. Check every value (empty? format? length? allowed values?) in the **setter** of the class and throw an `Exception` with a clear Dutch message. HTML attributes like `required` or `maxlength` are only for convenience, never the only check.
 - **Check ownership:** an id from the URL is only a number. Always load objects with a method that also checks the logged-in user (e.g. `Vehicle::findForCustomer($id, $customerId)`).
-- **SQL only with prepared statements:** never put a variable directly in a query string.
+- **SQL only with prepared statements and named parameters:** never put a variable directly in a query string. Use `:name` placeholders and bind every value with `$stmt->bindValue(":name", $value)`, with `\PDO::PARAM_INT` for ids and `\PDO::PARAM_NULL` when the value is null. Do not use `?` with `execute([...])`. Each name may appear only once per query.
 - **Protect every form and every POST:** `Csrf::field()` in the form and `Csrf::check()` at the top of the code that handles it. Protect every page with `Auth::requireRole(...)`.
 - **Never show technical errors to the user:** uncaught exceptions go to the friendly error page in `bootstrap.php`. Show only messages from our own setters.
 - **No secrets in Git:** passwords and keys stay in `config.php`, which is in `.gitignore`.

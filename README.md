@@ -4,23 +4,39 @@ Webapp voor pechverhelping (schoolopdracht Backend)
 
 **Online:** https://pechpal-production.up.railway.app
 
+## Team
+
+| Naam | GitHub |
+| --- | --- |
+| Lars Bouvier | [@baviaanUno](https://github.com/baviaanUno) |
+| Rens Lettanie | [@RensStudentThomas](https://github.com/RensStudentThomas) |
+| Gitte Van de Velde | [@vdvgitte](https://github.com/vdvgitte) |
+| Warre Gantois | [@warregantois](https://github.com/warregantois) |
+
 ## Installeren (XAMPP)
 
 1. Clone de repo in `htdocs`, zodat het project in `htdocs/pechpal` staat.
-2. Kopieer `config.example.php` naar `config.php` en vul je databasegegevens in.
-3. Maak in phpMyAdmin een database `pechpal` en importeer `database/schema.sql`.
-4. Voer vanuit de projectmap het seed-script uit:
+2. Installeer [Composer](https://getcomposer.org/download/) en voer in de projectmap uit:
+   ```
+   composer dump-autoload
+   ```
+   Dat maakt `vendor/autoload.php`, de autoloader voor alle klassen (PSR-4, zie `composer.json`).
+   De map `vendor/` staat niet op GitHub: iedereen maakt ze zelf met dit commando.
+3. Kopieer `config.example.php` naar `config.php` en vul je databasegegevens in.
+4. Maak in phpMyAdmin een database `pechpal` en importeer `database/schema.sql`.
+5. Voer vanuit de projectmap het seed-script uit:
    - Windows: `C:\xampp\php\php.exe database\seed.php`
    - Mac: `/Applications/XAMPP/xamppfiles/bin/php database/seed.php`
-5. Open http://localhost/pechpal/
+6. Open http://localhost/pechpal/
 
 ## Online zetten (Railway)
 
 De app draait op [Railway](https://railway.com) (gratis Free plan) met de `Dockerfile` in deze repo.
+De Dockerfile voert zelf `composer dump-autoload --optimize` uit.
 Elke push naar `main` wordt automatisch online gezet.
 
 1. Railway-project met twee diensten: de app (deze GitHub-repo) en een **MySQL**-database.
-2. Variabelen van de app (verwijzingen naar de database, er staat geen wachtwoord in de code):
+2. Variabelen van de app:
    ```
    MYSQLHOST=${{MySQL.MYSQLHOST}}
    MYSQLPORT=${{MySQL.MYSQLPORT}}
@@ -32,8 +48,6 @@ Elke push naar `main` wordt automatisch online gezet.
 3. Bij de eerste start maakt `database/install.php` de tabellen en de demo-data aan.
    Daarna verandert het script niets meer, zodat de online data bewaard blijft.
 
-Let op: op het Free plan valt de app na 5 à 10 minuten zonder bezoekers in slaap.
-Het eerste bezoek daarna duurt een paar seconden langer.
 
 ## Demo-accounts
 
