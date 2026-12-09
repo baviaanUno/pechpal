@@ -33,6 +33,8 @@ class Call implements iSaveable
     protected bool $isExtra = false;
     protected float $priceCustomer = 0;
     protected string $timeRequest = "";
+    protected ?int $mechanicId = null;       // null zolang niemand de oproep aannam
+    protected ?string $timeAccepted = null;
 
     // Extra info, enkel gevuld als de oproep uit de database komt (allForCustomer)
     protected string $licensePlate = "";
@@ -81,6 +83,12 @@ class Call implements iSaveable
     public function getTimeRequest(): string
     {
         return $this->timeRequest;
+    }
+
+    /** Wanneer een pechverhelper de oproep aannam (null zolang ze open is) */
+    public function getTimeAccepted(): ?string
+    {
+        return $this->timeAccepted;
     }
 
     public function getLicensePlate(): string
@@ -202,7 +210,82 @@ class Call implements iSaveable
         $stmt->bindValue(":time_request", date("Y-m-d H:i:s"));
         $stmt->execute();
         $this->id = (int)$conn->lastInsertId();
-        // status aanpassen (aannemen, afsluiten ...) komt in latere issues
+        // status aanpassen: aannemen staat in accept(), afsluiten komt in een later issue
+    }
+
+    /**
+     * Een pechverhelper neemt deze oproep aan.
+     *
+     * Geeft true terug als het lukt en false als een collega sneller was.
+     * Gooit een CallException als de pechverhelper al een lopende oproep heeft.
+     *
+     * Alles zit in één transactie: de oproep krijgt de pechverhelper én de pechverhelper wordt 'bezig',
+     * of er verandert niets.
+     */
+    public function accept(int $pechverhelperId): bool
+    {
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            // Rij van de pechverhelper vergrendelen en pas daarna controleren
+            $pechverhelper = Pechverhelper::findByIdForUpdate($pechverhelperId);
+            if ($pechverhelper === null) {
+                throw new \Exception("Pechverhelper niet gevonden.");
+            }
+            if ($pechverhelper->hasActiveCall()) {
+                throw CallException::mechanicBusy();
+            }
+
+            // De kern tegen de race condition: de controle (status = 'open') en de wijziging
+            // zijn ÉÉN query. De database laat maar één aanvraag tegelijk een rij wijzigen.
+            $now = date("Y-m-d H:i:s");
+            $stmt = $conn->prepare("UPDATE calls
+                                    SET mechanic_id = :mechanic_id, status = 'aangenomen', time_accepted = :time_accepted
+                                    WHERE id = :id AND status = 'open'");
+            $stmt->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $stmt->bindValue(":time_accepted", $now);
+            $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $stmt->execute();
+
+            if ($stmt->rowCount() === 0) {
+                $conn->rollBack(); // geen enkele rij gewijzigd: een collega was sneller
+                return false;
+            }
+
+            $pechverhelper->setStatus("bezig")->save(); // zelfde transactie
+            $conn->commit();
+
+            $this->mechanicId = $pechverhelperId;
+            $this->status = "aangenomen";
+            $this->timeAccepted = $now;
+            return true;
+        } catch (\Throwable $e) {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** Eén oproep zoeken, ongeacht de status (null als ze niet bestaat) */
+    public static function findById(int $id): ?Call
+    {
+        $stmt = Db::getConnection()->prepare(self::selectSql() . " WHERE c.id = :id");
+        $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
+    }
+
+    /** Een oproep zoeken, maar enkel als ze door deze pechverhelper werd aangenomen (anders null) */
+    public static function findForPechverhelper(int $id, int $pechverhelperId): ?Call
+    {
+        $stmt = Db::getConnection()->prepare(self::selectSql() . " WHERE c.id = :id AND c.mechanic_id = :mechanic_id");
+        $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
+        $stmt->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
     }
 
     /** Loopt er al een oproep (open, aangenomen of onderweg) voor dit voertuig? */
@@ -290,6 +373,8 @@ class Call implements iSaveable
         $call->isExtra = (bool)$row["is_extra"];
         $call->priceCustomer = (float)$row["price_customer"];
         $call->timeRequest = $row["time_request"];
+        $call->mechanicId = $row["mechanic_id"] !== null ? (int)$row["mechanic_id"] : null;
+        $call->timeAccepted = $row["time_accepted"];
         $call->licensePlate = $row["license_plate"];
         $call->vehicleName = $row["brand"] . " " . $row["model"];
         $call->mechanicName = $row["mechanic_firstname"] !== null
