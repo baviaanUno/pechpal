@@ -168,6 +168,46 @@ class Vehicle implements iSaveable
         return $this;
     }
 
+    // De velden van het voertuigformulier (K04): naam in het formulier => setter die het veld controleert
+    const FORM_FIELDS = [
+        "license_plate" => "setLicensePlate",
+        "type" => "setType",
+        "brand" => "setBrand",
+        "model" => "setModel",
+        "fuel" => "setFuel",
+    ];
+
+    /**
+     * Vult het voertuig met de waarden uit een formulier (bv. $_POST) via de setters.
+     * Elke setter controleert zijn eigen veld. Geeft de fouten per veld terug, bv. ["brand" => "Vul het merk in."].
+     * Een lege array = alles in orde.
+     */
+    public function fillFromForm(array $input): array
+    {
+        $errors = [];
+        foreach (self::FORM_FIELDS as $field => $setter) {
+            $value = is_string($input[$field] ?? null) ? $input[$field] : ""; // nooit een array
+            try {
+                $this->$setter($value);
+            } catch (\Exception $e) {
+                $errors[$field] = $e->getMessage();
+            }
+        }
+        return $errors;
+    }
+
+    /** De huidige waarden in de vorm die het formulier verwacht (om "Voertuig bewerken" in te vullen) */
+    public function toFormValues(): array
+    {
+        return [
+            "license_plate" => $this->licensePlate,
+            "type" => $this->type,
+            "brand" => $this->brand,
+            "model" => $this->model,
+            "fuel" => $this->fuel,
+        ];
+    }
+
     public function hasActiveSubscription(): bool
     {
         return $this->activeSubscriptionId !== null;
@@ -240,10 +280,10 @@ class Vehicle implements iSaveable
     }
 
     /**
-     * Verwijdert het voertuig. Geeft false als het niet mocht (andere klant of lidmaatschapshistoriek).
+     * Verwijdert het voertuig. Gooit een Exception met de reden als het niet mag (lidmaatschapshistoriek).
      * De controle zit IN de query: ook als een pagina canBeDeleted() vergeet, verdwijnt er niets.
      */
-    public function delete(): bool
+    public function delete(): void
     {
         // :id en :vehicle_id zijn dezelfde waarde, maar elke naam mag maar één keer voorkomen in een query
         $stmt = Db::getConnection()->prepare("DELETE FROM vehicles
@@ -253,7 +293,9 @@ class Vehicle implements iSaveable
         $stmt->bindValue(":customer_id", $this->customerId, \PDO::PARAM_INT);
         $stmt->bindValue(":vehicle_id", $this->id, \PDO::PARAM_INT);
         $stmt->execute();
-        return $stmt->rowCount() === 1;
+        if ($stmt->rowCount() !== 1) {
+            throw new \Exception("Dit voertuig heeft een lidmaatschapshistoriek en kan niet verwijderd worden.");
+        }
     }
 
     /** @return Vehicle[] alle voertuigen van één klant, met de info over hun lidmaatschap */

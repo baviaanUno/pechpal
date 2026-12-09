@@ -1,5 +1,6 @@
 <?php
 // Voertuig bewerken of verwijderen (klant) – zelfde formulier als K04
+// De pagina controleert rechten, laat het voertuig zichzelf aanpassen en toont het formulier.
 include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
@@ -14,61 +15,39 @@ $customer = Auth::customer();
 // 1. Is het id een geldig getal?  2. Is het voertuig van deze klant?
 $id = get_int("id");
 $vehicle = $id === null ? null : Vehicle::findForCustomer($id, $customer->getId());
-
 if ($vehicle === null) {
-    http_response_code(404);
-    $title = "Niet gevonden";
-    $active = "Voertuigen";
-    include_once(__DIR__ . "/../templates/header.php");
-    ?>
-    <header class="header">
-        <a class="back" href="<?= e(url("/klant/voertuigen.php")) ?>" aria-label="Terug">‹</a>
-        <h1>Niet gevonden</h1>
-    </header>
-    <main class="content"><p class="muted">Dit voertuig bestaat niet of is niet van jou.</p></main>
-    <?php
-    include_once(__DIR__ . "/../templates/footer.php");
-    exit;
+    not_found("Dit voertuig bestaat niet of is niet van jou.", "/klant/voertuigen.php", "Voertuigen");
 }
 
 $errors = [];
-// het formulier start met de huidige gegevens van het voertuig
-$old = [
-    "license_plate" => $vehicle->getLicensePlate(),
-    "type" => $vehicle->getType(),
-    "brand" => $vehicle->getBrand(),
-    "model" => $vehicle->getModel(),
-    "fuel" => $vehicle->getFuel(),
-];
+$old = $vehicle->toFormValues(); // het formulier start met de huidige gegevens
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Csrf::check();
 
-    // knop "Voertuig verwijderen" (eigen formulier met name="delete")
+    // knop "Voertuig verwijderen": de klasse beslist of het mag en zegt waarom niet
     if (isset($_POST["delete"])) {
-        if ($vehicle->delete()) {
+        try {
+            $vehicle->delete();
             Flash::set("Voertuig " . $vehicle->getLicensePlate() . " verwijderd.");
-        } else {
-            Flash::set("Dit voertuig heeft een lidmaatschapshistoriek en kan niet verwijderd worden.", "danger");
+        } catch (Exception $e) {
+            Flash::set($e->getMessage(), "danger");
         }
         redirect("/klant/voertuigen.php");
     }
 
-    foreach ($old as $field => $value) {
-        $old[$field] = post($field);
-    }
-    attempt($errors, "license_plate", fn() => $vehicle->setLicensePlate(post("license_plate")));
-    attempt($errors, "type", fn() => $vehicle->setType(post("type")));
-    attempt($errors, "brand", fn() => $vehicle->setBrand(post("brand")));
-    attempt($errors, "model", fn() => $vehicle->setModel(post("model")));
-    attempt($errors, "fuel", fn() => $vehicle->setFuel(post("fuel")));
-
+    $errors = $vehicle->fillFromForm($_POST); // alle setters + fouten per veld
     if (!$errors) {
         attempt($errors, "license_plate", fn() => $vehicle->save()); // heeft al een id -> UPDATE
     }
     if (!$errors) {
         Flash::set("Voertuig " . $vehicle->getLicensePlate() . " bijgewerkt.");
         redirect("/klant/voertuigen.php");
+    }
+
+    // fout: het formulier toont opnieuw wat ingevuld was
+    foreach ($old as $field => $value) {
+        $old[$field] = post($field);
     }
 }
 

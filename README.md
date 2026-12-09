@@ -8,10 +8,10 @@ Webapp voor pechverhelping (schoolopdracht Backend)
 
 | Naam | GitHub |
 | --- | --- |
-| Lars Bouvier | [@baviaanUno] |
-| Rens Lettanie | [@RensStudentThomas] |
-| Gitte Van de Velde | [@vdvgitte] |
-| Warre Gantois | [@warregantois] |
+| Lars Bouvier | [@baviaanUno](https://github.com/baviaanUno) |
+| Rens Lettanie | [@RensStudentThomas](https://github.com/RensStudentThomas) |
+| Gitte Van de Velde | [@vdvgitte](https://github.com/vdvgitte) |
+| Warre Gantois | [@warregantois](https://github.com/warregantois) |
 
 ## Installeren (XAMPP)
 

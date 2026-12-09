@@ -27,6 +27,20 @@ function redirect(string $path): never
 }
 
 /**
+ * Toont de pagina "Niet gevonden" (code 404) en stopt.
+ * Voorbeeld: not_found("Dit voertuig bestaat niet of is niet van jou.", "/klant/voertuigen.php", "Voertuigen");
+ */
+function not_found(string $message, string $backPath, string $active = ""): never
+{
+    http_response_code(404);
+    $title = "Niet gevonden";
+    include __DIR__ . "/templates/header.php";
+    include __DIR__ . "/templates/not-found.php";
+    include __DIR__ . "/templates/footer.php";
+    exit;
+}
+
+/**
  * Antwoord als JSON (voor de AJAX-bestanden in api/) en stoppen.
  * Voorbeeld: json(["calls" => [...]]);  of  json(["error" => "Geen toegang"], 403);
  */
