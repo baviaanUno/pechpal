@@ -92,6 +92,37 @@ class Customer implements iPerson, iSaveable
         return array_map([self::class, "fromRow"], $stmt->fetchAll());
     }
 
+    /**
+     * Overzicht voor de admin: elke klant met e-mailadres en aantal oproepen.
+     * Met $search filter je op naam of e-mailadres. Leeg = alle klanten.
+     *
+     * @return array[] rijen met id, firstname, lastname, email en call_count
+     */
+    public static function getOverview(string $search = ""): array
+    {
+        // % betekent "eender welke tekst". addcslashes() zorgt dat een % of _ die de admin typt gewone tekst blijft.
+        $like = "%" . addcslashes(trim($search), "%_\\") . "%";
+
+        // LEFT JOIN: ook klanten zonder voertuig of oproep blijven in de lijst (met 0 oproepen)
+        $stmt = Db::getConnection()->prepare(
+            "SELECT customers.id, customers.firstname, customers.lastname, accounts.email,
+                    COUNT(calls.id) AS call_count
+             FROM customers
+             INNER JOIN accounts ON accounts.id = customers.account_id
+             LEFT JOIN vehicles ON vehicles.customer_id = customers.id
+             LEFT JOIN subscriptions ON subscriptions.vehicle_id = vehicles.id
+             LEFT JOIN calls ON calls.subscription_id = subscriptions.id AND calls.status <> 'geannuleerd'
+             WHERE CONCAT(customers.firstname, ' ', customers.lastname) LIKE :name
+                OR accounts.email LIKE :email
+             GROUP BY customers.id, customers.firstname, customers.lastname, accounts.email
+             ORDER BY customers.lastname, customers.firstname"
+        );
+        $stmt->bindValue(":name", $like);
+        $stmt->bindValue(":email", $like);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     protected static function fromRow(array $row): Customer
     {
         $customer = new Customer();
