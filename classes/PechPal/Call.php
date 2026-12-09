@@ -365,6 +365,60 @@ class Call implements iSaveable
     }
 
     /** Oproep + voertuig- en klantnaam + naam van de pechverhelper (als die er al is) */
+    /** Het aantal oproepen dat is afgehandeld */
+    public static function getAllDone(): int
+    {
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM calls WHERE status = :status");
+        $stmt->bindValue(":status", "afgesloten");
+        $stmt->execute();
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * De helpers met de laagste en hoogste verhouding teruggegeven oproepen.
+     * @return array{best: ?array, worst: ?array}
+     */
+    public static function getBestAndWorstMechanics(): array
+    {
+        $stmt = Db::getConnection()->prepare("
+            SELECT m.id, m.firstname, m.lastname,
+                   COALESCE(accepted.call_count, 0) AS accepted_calls,
+                   COALESCE(returned.call_count, 0) AS returned_calls,
+                   COALESCE(accepted.call_count, 0) - COALESCE(returned.call_count, 0) AS rate
+            FROM mechanics m
+            LEFT JOIN (
+                SELECT mechanic_id, COUNT(*) AS call_count
+                FROM calls
+                WHERE mechanic_id IS NOT NULL
+                GROUP BY mechanic_id
+            ) accepted ON accepted.mechanic_id = m.id
+            LEFT JOIN (
+                SELECT mechanic_id, COUNT(DISTINCT call_id) AS call_count
+                FROM call_returns
+                GROUP BY mechanic_id
+            ) returned ON returned.mechanic_id = m.id
+            ORDER BY rate DESC
+        ");
+        $stmt->execute();
+        $mechanics = array_map(static function (array $row): array {
+            $row["accepted_calls"] = (int)$row["accepted_calls"];
+            $row["returned_calls"] = (int)$row["returned_calls"];
+            $row["rate"] = (int)$row["rate"];
+            return $row;
+        }, $stmt->fetchAll());
+
+        
+        if (count($mechanics) < 2) {
+            return ["best" => null, "worst" => null];
+        }
+
+        return [
+            "best" => $mechanics[0],
+            "worst" => $mechanics[count($mechanics) - 1],
+        ];
+    }
+
+    /** Oproep + nummerplaat en naam van het voertuig + naam van de pechverhelper (als die er al is) */
     protected static function selectSql(): string
     {
         return "SELECT c.*, v.license_plate, v.brand, v.model, v.fuel, v.type,
