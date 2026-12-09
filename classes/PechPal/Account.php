@@ -16,6 +16,7 @@ class Account implements iSaveable
     protected string $email = "";
     protected string $passwordHash = "";
     protected string $role = "klant";
+    protected string $createdAt = "";
 
     public function getId(): ?int
     {
@@ -25,6 +26,11 @@ class Account implements iSaveable
     public function getEmail(): string
     {
         return $this->email;
+    }
+
+    public function getCreatedAt(): string
+    {
+        return $this->createdAt;
     }
 
     public function setEmail(string $email): self
@@ -108,6 +114,15 @@ class Account implements iSaveable
         return $row ? self::fromRow($row) : null;
     }
 
+    public static function findById(int $id): ?Account
+    {
+        $stmt = Db::getConnection()->prepare("SELECT * FROM accounts WHERE id = :id");
+        $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
+    }
+
     /** Maakt een object van een rij uit de database (zonder de controles van de setters) */
     protected static function fromRow(array $row): Account
     {
@@ -116,6 +131,7 @@ class Account implements iSaveable
         $account->email = $row["email"];
         $account->passwordHash = $row["password"];
         $account->role = $row["role"];
+        $account->createdAt = $row["created_at"];
         return $account;
     }
 }

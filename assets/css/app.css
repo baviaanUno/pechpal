@@ -102,6 +102,17 @@ select.input:invalid { color: var(--muted); }
 .badge-danger, .badge-openstaand { background: var(--danger-soft); color: var(--danger); }
 .live { color: var(--success); font-weight: 600; }
 
+/* Klantprofiel */
+.profile-intro { display: flex; align-items: center; gap: 14px; }
+.profile-avatar { display: grid; width: 64px; height: 64px; flex: none; place-items: center; border-radius: 50%;
+                  background: var(--orange); color: #fff; font-size: 18px; font-weight: 700; }
+.profile-data { display: flex; flex-direction: column; gap: 14px; }
+.profile-details { display: flex; flex-direction: column; gap: 12px; margin: 0; }
+.profile-details > div { display: flex; justify-content: space-between; gap: 12px; }
+.profile-details dt { color: var(--muted); }
+.profile-details dd { margin: 0; text-align: right; overflow-wrap: anywhere; }
+.profile-logout { margin-top: auto; }
+
 /* Nummerplaat (Belgisch) */
 .plate { display: inline-block; position: relative; border: 2px solid #B42318; color: #B42318; border-radius: 6px;
          font-weight: 800; font-size: 16px; padding: 3px 10px 3px 24px; background: #fff; overflow: hidden; align-self: flex-start; }
