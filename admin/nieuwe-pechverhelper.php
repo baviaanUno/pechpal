@@ -1,0 +1,74 @@
+<?php
+// A03 · Een admin maakt een pechverhelper aan
+include_once(__DIR__ . "/../bootstrap.php");
+
+use PechPal\Account;
+use PechPal\Auth;
+use PechPal\Csrf;
+use PechPal\Flash;
+use PechPal\Pechverhelper;
+
+Auth::requireRole("admin");
+
+$errors = [];
+$old = ["firstname" => "", "lastname" => "", "email" => ""];
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    Csrf::check();
+    $old = ["firstname" => post("firstname"), "lastname" => post("lastname"), "email" => post("email")];
+
+    $account = new Account();
+    $pechverhelper = new Pechverhelper();
+
+    attempt($errors, "firstname", fn() => $pechverhelper->setFirstname(post("firstname")));
+    attempt($errors, "lastname", fn() => $pechverhelper->setLastname(post("lastname")));
+    attempt($errors, "email", fn() => $account->setEmail(post("email")));
+    attempt($errors, "password", fn() => $account->setPassword(post("password")));
+    if (post("password") !== post("password_repeat")) {
+        $errors["password_repeat"] = "De wachtwoorden zijn niet gelijk.";
+    }
+
+    if (!$errors) {
+        Pechverhelper::register($account, $pechverhelper);
+        Flash::set("De pechverhelper is aangemaakt.");
+        redirect("/admin/gebruikers.php?tab=pechverhelpers");
+    }
+}
+
+$title = "Nieuwe pechverhelper";
+$active = "Gebruikers";
+include_once(__DIR__ . "/../templates/header.php");
+?>
+<header class="header">
+    <a class="back" href="<?= e(url("/admin/gebruikers.php?tab=pechverhelpers")) ?>" aria-label="Terug">‹</a>
+    <h1>Nieuwe pechverhelper</h1>
+</header>
+<main class="content">
+    <?php foreach ($errors as $error): ?>
+        <div class="alert alert-danger"><?= e($error) ?></div>
+    <?php endforeach; ?>
+
+    <form method="post" class="stack">
+        <?= Csrf::field() ?>
+        <div class="row">
+            <label class="field">Voornaam
+                <input class="input" name="firstname" value="<?= e($old["firstname"]) ?>" maxlength="100" required>
+            </label>
+            <label class="field">Achternaam
+                <input class="input" name="lastname" value="<?= e($old["lastname"]) ?>" maxlength="100" required>
+            </label>
+        </div>
+        <label class="field">E-mail
+            <input class="input" type="email" name="email" value="<?= e($old["email"]) ?>" maxlength="255" required>
+        </label>
+        <label class="field">Tijdelijk wachtwoord
+            <input class="input" type="password" name="password" minlength="8" maxlength="72" required
+                   placeholder="Minstens 8 tekens">
+        </label>
+        <label class="field">Herhaal wachtwoord
+            <input class="input" type="password" name="password_repeat" minlength="8" maxlength="72" required>
+        </label>
+        <button class="btn btn-primary" type="submit">Pechverhelper aanmaken</button>
+    </form>
+</main>
+<?php include_once(__DIR__ . "/../templates/footer.php"); ?>

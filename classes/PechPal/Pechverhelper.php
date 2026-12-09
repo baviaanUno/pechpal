@@ -16,6 +16,7 @@ class Pechverhelper implements iPerson, iSaveable
     protected ?int $id = null;
     protected int $accountId = 0;
     protected string $status = "offline";
+    protected bool $active = true;
 
     public function getId(): ?int
     {
@@ -39,6 +40,11 @@ class Pechverhelper implements iPerson, iSaveable
     public function getStatus(): string
     {
         return $this->status;
+    }
+
+    public function isActive(): bool
+    {
+        return $this->active;
     }
 
     public function setStatus(string $status): self
@@ -73,6 +79,23 @@ class Pechverhelper implements iPerson, iSaveable
         }
     }
 
+    /** Nieuwe pechverhelper: account en profiel samen opslaan (alles of niets) */
+    public static function register(Account $account, Pechverhelper $pechverhelper): void
+    {
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            $account->setRole("pechverhelper");
+            $account->save();
+            $pechverhelper->setAccountId($account->getId());
+            $pechverhelper->save();
+            $conn->commit();
+        } catch (\Throwable $e) {
+            $conn->rollBack();
+            throw $e;
+        }
+    }
+
     /** Heeft deze pechverhelper een oproep die nog loopt (aangenomen of onderweg)? */
     public function hasActiveCall(): bool
     {
@@ -93,6 +116,79 @@ class Pechverhelper implements iPerson, iSaveable
         return $row ? self::fromRow($row) : null;
     }
 
+    /** Eén pechverhelper zoeken (null als die niet bestaat) */
+    public static function findById(int $id): ?Pechverhelper
+    {
+        $stmt = Db::getConnection()->prepare("SELECT * FROM mechanics WHERE id = :id");
+        $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
+    }
+
+    /** Deactiveert deze pechverhelper als er geen lopende oproep is. */
+    public function deactivate(): void
+    {
+        if ($this->id === null) {
+            throw new \DomainException("Deze pechverhelper kan niet gedeactiveerd worden.");
+        }
+
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            $pechverhelper = self::findByIdForUpdate($this->id);
+            if ($pechverhelper === null) {
+                throw new \DomainException("Deze pechverhelper bestaat niet meer.");
+            }
+
+            if ($pechverhelper->hasActiveCall()) {
+                throw new \DomainException("Deze pechverhelper heeft nog een lopende oproep en kan niet gedeactiveerd worden.");
+            }
+
+            $stmt = $conn->prepare("UPDATE mechanics SET active = 0, status = 'offline' WHERE id = :id");
+            $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $stmt->execute();
+
+            $conn->commit();
+            $this->active = false;
+            $this->status = "offline";
+        } catch (\Throwable $e) {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** Activeert deze pechverhelper opnieuw. */
+    public function activate(): void
+    {
+        if ($this->id === null) {
+            throw new \DomainException("Deze pechverhelper kan niet geactiveerd worden.");
+        }
+
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            $pechverhelper = self::findByIdForUpdate($this->id);
+            if ($pechverhelper === null) {
+                throw new \DomainException("Deze pechverhelper bestaat niet meer.");
+            }
+
+            $stmt = $conn->prepare("UPDATE mechanics SET active = 1 WHERE id = :id");
+            $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $stmt->execute();
+
+            $conn->commit();
+            $this->active = true;
+        } catch (\Throwable $e) {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     /**
      * Overzicht voor de admin: elke pechverhelper met e-mailadres, status en aantal afgehandelde oproepen.
      * Met $search filter je op naam of e-mailadres. Leeg = alle pechverhelpers.
@@ -105,13 +201,15 @@ class Pechverhelper implements iPerson, iSaveable
 
         $stmt = Db::getConnection()->prepare(
             "SELECT mechanics.id, mechanics.firstname, mechanics.lastname, accounts.email, mechanics.status,
+                    mechanics.active,
                     COUNT(calls.id) AS completed_call_count
              FROM mechanics
              INNER JOIN accounts ON accounts.id = mechanics.account_id AND accounts.role = 'pechverhelper'
              LEFT JOIN calls ON calls.mechanic_id = mechanics.id AND calls.status = 'afgesloten'
              WHERE CONCAT(mechanics.firstname, ' ', mechanics.lastname) LIKE :name
                 OR accounts.email LIKE :email
-             GROUP BY mechanics.id, mechanics.firstname, mechanics.lastname, accounts.email, mechanics.status
+             GROUP BY mechanics.id, mechanics.firstname, mechanics.lastname, accounts.email, mechanics.status,
+                      mechanics.active
              ORDER BY mechanics.lastname, mechanics.firstname"
         );
         $stmt->bindValue(":name", $like);
@@ -143,6 +241,7 @@ class Pechverhelper implements iPerson, iSaveable
         $pechverhelper->firstname = $row["firstname"];
         $pechverhelper->lastname = $row["lastname"];
         $pechverhelper->status = $row["status"];
+        $pechverhelper->active = (bool)$row["active"];
         return $pechverhelper;
     }
 }
