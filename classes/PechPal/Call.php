@@ -302,9 +302,6 @@ class Call implements iSaveable
         if (count($mechanics) < 2) {
             return ["best" => null, "worst" => null];
         }
-    
-        var_dump($mechanics);
-
 
         return [
             "best" => $mechanics[0],
