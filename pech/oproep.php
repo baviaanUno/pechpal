@@ -76,9 +76,9 @@ include_once(__DIR__ . "/../templates/header.php");
         </section>
     <?php elseif ($isOwnedByPechverhelper && $call->isOpen()): ?>
         <section class="stack-sm">
-            <button class="btn btn-primary" type="button" disabled>Afsluiten</button>
+            <a class="btn btn-primary" href="<?= e(url("/pech/oproep-afsluiten.php?id=" . (string)$call->getId())) ?>">Afsluiten</a>
             <button class="btn btn-danger" type="button" disabled>Annuleren</button>
-            <p class="small muted">Acties worden later beschikbaar.</p>
+            <p class="small muted">Annuleren wordt later beschikbaar.</p>
         </section>
     <?php endif; ?>
 </main>

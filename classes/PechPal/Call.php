@@ -35,6 +35,7 @@ class Call implements iSaveable
     protected string $timeRequest = "";
     protected ?int $mechanicId = null;       // null zolang niemand de oproep aannam
     protected ?string $timeAccepted = null;
+    protected ?string $timeClosed = null;
 
     // Extra info, enkel gevuld als de oproep uit de database komt
     protected string $licensePlate = "";
@@ -97,6 +98,11 @@ class Call implements iSaveable
     public function getTimeAccepted(): ?string
     {
         return $this->timeAccepted;
+    }
+
+    public function getTimeClosed(): ?string
+    {
+        return $this->timeClosed;
     }
 
     public function getLicensePlate(): string
@@ -233,7 +239,7 @@ class Call implements iSaveable
         $stmt->bindValue(":time_request", date("Y-m-d H:i:s"));
         $stmt->execute();
         $this->id = (int)$conn->lastInsertId();
-        // status aanpassen: aannemen staat in accept(), afsluiten komt in een later issue
+        // Status aanpassen: aannemen staat in accept(), afsluiten in close().
     }
 
     /**
@@ -282,6 +288,62 @@ class Call implements iSaveable
             $this->status = "aangenomen";
             $this->timeAccepted = $now;
             return true;
+        } catch (\Throwable $e) {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /** Sluit deze oproep af en werk de afsluiting en helperstatus atomair bij */
+    public function close(int $pechverhelperId, string $picture, string $signature): void
+    {
+        if (
+            $this->id === null
+            || !$this->isOwnedBy($pechverhelperId)
+            || !in_array($this->status, ["aangenomen", "onderweg"], true)
+            || preg_match("#\Apublic/uploads/[a-f0-9]{32}\.(?:jpg|png|webp)\z#D", $picture) !== 1
+            || preg_match("#\Apublic/uploads/[a-f0-9]{32}\.png\z#D", $signature) !== 1
+        ) {
+            throw new \DomainException("Deze oproep kan niet worden afgesloten.");
+        }
+
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            $pechverhelper = Pechverhelper::findByIdForUpdate($pechverhelperId);
+            if ($pechverhelper === null) {
+                throw new \DomainException("Deze pechverhelper bestaat niet.");
+            }
+
+            $closedAt = date("Y-m-d H:i:s");
+            $stmt = $conn->prepare("UPDATE calls
+                                    SET status = :status, time_closed = :time_closed
+                                    WHERE id = :id AND mechanic_id = :mechanic_id
+                                      AND status IN ('aangenomen', 'onderweg')");
+            $stmt->bindValue(":status", "afgesloten");
+            $stmt->bindValue(":time_closed", $closedAt);
+            $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $stmt->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $stmt->execute();
+            if ($stmt->rowCount() !== 1) {
+                throw new \DomainException("Deze oproep is al afgesloten of niet meer van jou.");
+            }
+
+            $stmt = $conn->prepare("INSERT INTO call_closures (call_id, picture, signature, closed_at)
+                                    VALUES (:call_id, :picture, :signature, :closed_at)");
+            $stmt->bindValue(":call_id", $this->id, \PDO::PARAM_INT);
+            $stmt->bindValue(":picture", $picture);
+            $stmt->bindValue(":signature", $signature);
+            $stmt->bindValue(":closed_at", $closedAt);
+            $stmt->execute();
+
+            $pechverhelper->setStatus("beschikbaar")->save();
+            $conn->commit();
+
+            $this->status = "afgesloten";
+            $this->timeClosed = $closedAt;
         } catch (\Throwable $e) {
             if ($conn->inTransaction()) {
                 $conn->rollBack();
@@ -448,6 +510,7 @@ class Call implements iSaveable
         $call->timeRequest = $row["time_request"];
         $call->mechanicId = $row["mechanic_id"] !== null ? (int)$row["mechanic_id"] : null;
         $call->timeAccepted = $row["time_accepted"];
+        $call->timeClosed = $row["time_closed"];
         $call->licensePlate = $row["license_plate"];
         $call->vehicleName = $row["brand"] . " " . $row["model"];
         $call->vehicleFuel = $row["fuel"];
