@@ -426,6 +426,18 @@ class Call implements iSaveable
         return array_map([self::class, "fromRow"], $stmt->fetchAll());
     }
 
+    /** @return Call[] de lopende oproepen van één pechverhelper, nieuwste eerst */
+    public static function activeForMechanic(int $mechanicId): array
+    {
+        $stmt = Db::getConnection()->prepare(self::selectSql() . "
+             WHERE c.mechanic_id = :mechanic_id
+               AND c.status IN ('aangenomen', 'onderweg')
+             ORDER BY c.time_accepted DESC, c.id DESC");
+        $stmt->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
+        $stmt->execute();
+        return array_map([self::class, "fromRow"], $stmt->fetchAll());
+    }
+
     /** Oproep + voertuig- en klantnaam + naam van de pechverhelper (als die er al is) */
     /** Het aantal oproepen dat is afgehandeld */
     public static function getAllDone(): int
