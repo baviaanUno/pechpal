@@ -132,6 +132,29 @@ class Invoice implements iSaveable
         return (float)$stmt->fetchColumn();
     }
 
+    /** @return array<int, array<string, mixed>> Facturen inclusief klantnaam */
+    public static function getByStatus(?string $status = null): array
+    {
+        if ($status !== null && $status !== "openstaand") {
+            throw new \Exception("Onbekende factuurstatus.");
+        }
+
+        $sql = "SELECT i.*, CONCAT(c.firstname, ' ', c.lastname) AS customer_name
+                FROM invoices i
+                JOIN customers c ON c.id = i.customer_id";
+        if ($status === "openstaand") {
+            $sql .= " WHERE i.paid = :paid";
+        }
+        $sql .= " ORDER BY i.invoice_date DESC, i.id DESC";
+
+        $stmt = Db::getConnection()->prepare($sql);
+        if ($status === "openstaand") {
+            $stmt->bindValue(":paid", 0, \PDO::PARAM_INT);
+        }
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
     public function save(): void
     {
         $conn = Db::getConnection();
