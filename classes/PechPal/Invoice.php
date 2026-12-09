@@ -135,24 +135,44 @@ class Invoice implements iSaveable
     /** @return array<int, array<string, mixed>> Facturen inclusief klantnaam */
     public static function getByStatus(?string $status = null): array
     {
-        if ($status !== null && $status !== "openstaand") {
+        if ($status !== null && !in_array($status, ["openstaand", "betaald"], true)) {
             throw new \Exception("Onbekende factuurstatus.");
         }
 
         $sql = "SELECT i.*, CONCAT(c.firstname, ' ', c.lastname) AS customer_name
                 FROM invoices i
                 JOIN customers c ON c.id = i.customer_id";
-        if ($status === "openstaand") {
+        if ($status !== null) {
             $sql .= " WHERE i.paid = :paid";
         }
         $sql .= " ORDER BY i.invoice_date DESC, i.id DESC";
 
         $stmt = Db::getConnection()->prepare($sql);
-        if ($status === "openstaand") {
-            $stmt->bindValue(":paid", 0, \PDO::PARAM_INT);
+        if ($status !== null) {
+            $stmt->bindValue(":paid", $status === "betaald" ? 1 : 0, \PDO::PARAM_INT);
         }
         $stmt->execute();
         return $stmt->fetchAll();
+    }
+
+    public static function markAsPaid(int $id): bool
+    {
+        if ($id <= 0) {
+            throw new \Exception("Ongeldige factuur.");
+        }
+
+        $stmt = Db::getConnection()->prepare(
+            "UPDATE invoices
+             SET paid = :paid, paid_date = :paid_date
+             WHERE id = :id AND paid = :unpaid"
+        );
+        $stmt->bindValue(":paid", 1, \PDO::PARAM_INT);
+        $stmt->bindValue(":paid_date", date("Y-m-d H:i:s"));
+        $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
+        $stmt->bindValue(":unpaid", 0, \PDO::PARAM_INT);
+        $stmt->execute();
+
+        return $stmt->rowCount() === 1;
     }
 
     public function save(): void
