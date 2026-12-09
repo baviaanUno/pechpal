@@ -6,7 +6,7 @@ Webapp voor pechverhelping (schoolopdracht Backend)
 
 ## Team
 
-| Naam | GitHub |
+| Voornaam | GitHub |
 | --- | --- |
 | Lars Bouvier | [@baviaanUno](https://github.com/baviaanUno) |
 | Rens Lettanie | [@RensStudentThomas](https://github.com/RensStudentThomas) |
