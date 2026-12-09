@@ -4,12 +4,13 @@ namespace PechPal;
 
 /**
  * Fouten bij het aannemen van een oproep.
- * De pagina leest getReason() om de juiste melding te kiezen.
+ * De API geeft getReason() en de foutmelding door aan de client.
  */
 class CallException extends \Exception
 {
     const ALREADY_TAKEN = "al_aangenomen";
     const MECHANIC_BUSY = "heeft_lopende_oproep";
+    const MECHANIC_INACTIVE = "inactief";
 
     private string $reason;
 
@@ -19,7 +20,7 @@ class CallException extends \Exception
         $this->reason = $reason;
     }
 
-    /** "al_aangenomen" of "heeft_lopende_oproep" */
+    /** "al_aangenomen", "heeft_lopende_oproep" of "inactief" */
     public function getReason(): string
     {
         return $this->reason;
@@ -35,5 +36,11 @@ class CallException extends \Exception
     public static function mechanicBusy(): self
     {
         return new self(self::MECHANIC_BUSY, "Je hebt al een lopende oproep. Sluit die eerst af voor je een nieuwe aanneemt.");
+    }
+
+    /** Een inactieve pechverhelper kan geen oproep aannemen */
+    public static function mechanicInactive(): self
+    {
+        return new self(self::MECHANIC_INACTIVE, "Je account is inactief en kan geen oproepen aannemen.");
     }
 }
