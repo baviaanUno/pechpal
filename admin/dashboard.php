@@ -16,6 +16,13 @@ try {
 }
 
 try {
+    $averageCallsPerCustomer = Customer::getAverageCallsPerCustomer();
+} catch (\Throwable $e) {
+    error_log($e);
+    throw new \Exception("Het gemiddelde aantal oproepen per klant kon niet worden opgehaald.");
+}
+
+try {
     $unpaidInvoiceCount = Invoice::countUnpaid();
 } catch (\Throwable $e) {
     error_log($e);
@@ -47,10 +54,18 @@ include_once(__DIR__ . "/../templates/header.php");
         <p class="small muted">Afgehandelde oproepen</p>
         <strong id="completed-calls-count">Laden…</strong>
         <p class="small muted" id="completed-calls-status" role="status" aria-live="polite"></p>
+    </section>
+
+    <div class="grid-2">
     <section class="card center" aria-label="Aantal geregistreerde klanten">
         <strong><?= e((string) $customerCount) ?></strong>
-        <p class="small muted">klanten</p>
+        <p class="small muted">Klanten</p>
     </section>
+    <section class="card center" aria-label="Gemiddeld aantal oproepen per klant">
+        <strong><?= e(number_format($averageCallsPerCustomer, 1, ",", ".")) ?></strong>
+        <p class="small muted">Gem. oproepen per klant</p>
+    </section>
+    </div>
     <section class="card center" aria-label="Aantal openstaande facturen">
         <strong><?= e((string) $unpaidInvoiceCount) ?></strong>
         <p class="small muted">openstaande facturen</p>
