@@ -72,4 +72,50 @@ class Pechverhelper implements iPerson, iSaveable
             $stmt->execute();
         }
     }
+
+    /** Heeft deze pechverhelper een oproep die nog loopt (aangenomen of onderweg)? */
+    public function hasActiveCall(): bool
+    {
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM calls
+                                              WHERE mechanic_id = :id AND status IN ('aangenomen', 'onderweg')");
+        $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+        $stmt->execute();
+        return $stmt->fetchColumn() > 0;
+    }
+
+    /** De pechverhelper bij het ingelogde account (null als dat account geen pechverhelper is) */
+    public static function findByAccountId(int $accountId): ?Pechverhelper
+    {
+        $stmt = Db::getConnection()->prepare("SELECT * FROM mechanics WHERE account_id = :account_id");
+        $stmt->bindValue(":account_id", $accountId, \PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
+    }
+
+    /**
+     * Zoekt de pechverhelper en vergrendelt zijn rij tot het einde van de transactie (FOR UPDATE).
+     * Zo kan dezelfde pechverhelper niet in twee tabbladen tegelijk twee oproepen aannemen.
+     * Enkel gebruiken binnen een transactie (zie Call::accept()).
+     */
+    public static function findByIdForUpdate(int $id): ?Pechverhelper
+    {
+        $stmt = Db::getConnection()->prepare("SELECT * FROM mechanics WHERE id = :id FOR UPDATE");
+        $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
+    }
+
+    /** Maakt een object van een rij uit de database (zonder de controles van de setters) */
+    protected static function fromRow(array $row): Pechverhelper
+    {
+        $pechverhelper = new Pechverhelper();
+        $pechverhelper->id = (int)$row["id"];
+        $pechverhelper->accountId = (int)$row["account_id"];
+        $pechverhelper->firstname = $row["firstname"];
+        $pechverhelper->lastname = $row["lastname"];
+        $pechverhelper->status = $row["status"];
+        return $pechverhelper;
+    }
 }

@@ -5,11 +5,17 @@ document.addEventListener("DOMContentLoaded", () => {
     const status = document.querySelector("#calls-status");
     const apiUrl = list.dataset.api;
     const loginUrl = list.dataset.login;
+    const acceptUrl = list.dataset.accept;
+    const csrf = list.dataset.csrf;
+    const message = document.querySelector("#calls-message");
     const INTERVAL = 5000; // 5 seconden
+    let accepting = false; // true zolang een "Aannemen"-verzoek bezig is
 
     async function loadCalls() {
-        if (document.hidden) {
-            return; // tabblad niet zichtbaar: niets ophalen, dat spaart de server
+        // Tabblad niet zichtbaar: niets ophalen, dat spaart de server.
+        // Bezig met aannemen: de lijst NIET opnieuw opbouwen, anders zou de knop weer aangaan (dubbele klik).
+        if (document.hidden || accepting) {
+            return;
         }
         try {
             const response = await fetch(apiUrl, { headers: { "Accept": "application/json" } });
@@ -56,9 +62,61 @@ document.addEventListener("DOMContentLoaded", () => {
             location.append(element("strong", "", call.address ?? "GPS " + call.latitude + ", " + call.longitude));
             card.append(location);
 
-            // de knop "Aannemen" komt in het volgende issue
+            const button = element("button", "btn btn-primary", "Aannemen");
+            button.type = "button";
+            button.addEventListener("click", () => acceptCall(call.id));
+            card.append(button);
+
             list.append(card);
         }
+    }
+
+    // Knop "Aannemen": stuurt het id naar api/accept_call.php (met het CSRF-token) en volgt het antwoord
+    async function acceptCall(callId) {
+        if (accepting) {
+            return;
+        }
+        accepting = true;
+        message.hidden = true;
+        const buttons = list.querySelectorAll("button");
+        buttons.forEach((b) => { b.disabled = true; });  // geen dubbele klikken
+        status.textContent = "Bezig met aannemen…";
+
+        try {
+            const response = await fetch(acceptUrl, {
+                method: "POST",
+                headers: {
+                    "Accept": "application/json",
+                    "Content-Type": "application/x-www-form-urlencoded",
+                    "X-CSRF": csrf,
+                },
+                body: new URLSearchParams({ call_id: callId }),
+            });
+            if (response.status === 403) {
+                window.location.href = loginUrl; // sessie verlopen
+                return;
+            }
+
+            let data = null;
+            try { data = await response.json(); } catch (error) { /* geen JSON, bv. bij een ongeldig token (419) */ }
+
+            if (response.ok && data && data.ok) {
+                window.location.href = data.redirect; // naar de details; de knoppen blijven uit
+                return;
+            }
+            showMessage(data && data.message ? data.message : "Er ging iets mis. Herlaad de pagina en probeer opnieuw.");
+        } catch (error) {
+            showMessage("Geen verbinding. Probeer het opnieuw.");
+        }
+
+        // Enkel bij een fout komen we hier: de lijst meteen vernieuwen (de oproep die weg is, verdwijnt) en de knoppen werken weer
+        accepting = false;
+        loadCalls();
+    }
+
+    function showMessage(text) {
+        message.textContent = text;
+        message.hidden = false;
     }
 
     // Klein hulpje: element met klasse en (veilige) tekst
