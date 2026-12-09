@@ -256,6 +256,14 @@ class Call implements iSaveable
         return array_map([self::class, "fromRow"], $stmt->fetchAll());
     }
 
+    /** Het aantal oproepen dat is afgehandeld */
+    public static function getAllDone(): int
+    {
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM calls WHERE status = ?");
+        $stmt->execute(["afgesloten"]);
+        return (int)$stmt->fetchColumn();
+    }
+
     /** Oproep + nummerplaat en naam van het voertuig + naam van de pechverhelper (als die er al is) */
     protected static function selectSql(): string
     {
