@@ -17,6 +17,13 @@ try {
 }
 
 try {
+    $averageCallsPerCustomer = Customer::getAverageCallsPerCustomer();
+} catch (\Throwable $e) {
+    error_log($e);
+    throw new \Exception("Het gemiddelde aantal oproepen per klant kon niet worden opgehaald.");
+}
+
+try {
     $unpaidInvoiceCount = Invoice::countUnpaid();
 } catch (\Throwable $e) {
     error_log($e);
@@ -49,27 +56,30 @@ include_once(__DIR__ . "/../templates/header.php");
     <a class="small" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
 </header>
 <main class="content">
-    <section class="card card-navy dashboard-highlight" id="completed-calls"
-    data-api="<?= e(url("/api/completed_calls.php")) ?>"
-    data-login="<?= e(url("/index.php")) ?>">
-    <span class="dashboard-year"><?= e(date("Y")) ?></span>
-        <p>Afgehandelde oproepen</p>
-        <strong class="display" id="completed-calls-count">Laden…</strong>
-        <p class="small" id="completed-calls-status" role="status" aria-live="polite"></p>
+    <section class="card center" id="completed-calls"
+             data-api="<?= e(url("/api/completed_calls.php")) ?>"
+             data-login="<?= e(url("/index.php")) ?>">
+        <p class="small muted">Afgehandelde oproepen</p>
+        <strong id="completed-calls-count">Laden…</strong>
+        <p class="small muted" id="completed-calls-status" role="status" aria-live="polite"></p>
     </section>
 
-    <div class="dashboard-stats">
-        <section class="card dashboard-stat" aria-label="Aantal geregistreerde klanten">
-            <strong><?= e(number_format($customerCount, 0, ",", ".")) ?></strong>
-            <p class="muted">Klanten</p>
-        </section>
-        <section class="card dashboard-stat" aria-label="Aantal openstaande facturen">
-            <strong><?= e(number_format($unpaidInvoiceCount, 0, ",", ".")) ?></strong>
-            <p class="muted">Openstaande facturen</p>
-            <p class="small muted"><?= e(euro($unpaidInvoiceTotal)) ?> openstaand</p>
-        </section>
+    <div class="grid-2">
+    <section class="card center" aria-label="Aantal geregistreerde klanten">
+        <strong><?= e((string) $customerCount) ?></strong>
+        <p class="small muted">Klanten</p>
+    </section>
+    <section class="card center" aria-label="Gemiddeld aantal oproepen per klant">
+        <strong><?= e(number_format($averageCallsPerCustomer, 1, ",", ".")) ?></strong>
+        <p class="small muted">Gem. oproepen per klant</p>
+    </section>
     </div>
-
+  
+    <section class="card center" aria-label="Aantal openstaande facturen">
+        <strong><?= e((string) $unpaidInvoiceCount) ?></strong>
+        <p class="small muted">openstaande facturen</p>
+        <p class="small muted">Totaal verschuldigd: <?= e(euro($unpaidInvoiceTotal)) ?></p>
+   
     <section class="card dashboard-performance">
         <h2>Pechverhelpers</h2>
         <p class="small muted">Rangschikking op basis van het aandeel teruggegeven oproepen.</p>
