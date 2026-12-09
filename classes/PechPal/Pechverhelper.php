@@ -94,6 +94,33 @@ class Pechverhelper implements iPerson, iSaveable
     }
 
     /**
+     * Overzicht voor de admin: elke pechverhelper met e-mailadres, status en aantal afgehandelde oproepen.
+     * Met $search filter je op naam of e-mailadres. Leeg = alle pechverhelpers.
+     *
+     * @return array[] rijen met id, firstname, lastname, email, status en completed_call_count
+     */
+    public static function getOverview(string $search = ""): array
+    {
+        $like = "%" . addcslashes(trim($search), "%_\\") . "%";
+
+        $stmt = Db::getConnection()->prepare(
+            "SELECT mechanics.id, mechanics.firstname, mechanics.lastname, accounts.email, mechanics.status,
+                    COUNT(calls.id) AS completed_call_count
+             FROM mechanics
+             INNER JOIN accounts ON accounts.id = mechanics.account_id AND accounts.role = 'pechverhelper'
+             LEFT JOIN calls ON calls.mechanic_id = mechanics.id AND calls.status = 'afgesloten'
+             WHERE CONCAT(mechanics.firstname, ' ', mechanics.lastname) LIKE :name
+                OR accounts.email LIKE :email
+             GROUP BY mechanics.id, mechanics.firstname, mechanics.lastname, accounts.email, mechanics.status
+             ORDER BY mechanics.lastname, mechanics.firstname"
+        );
+        $stmt->bindValue(":name", $like);
+        $stmt->bindValue(":email", $like);
+        $stmt->execute();
+        return $stmt->fetchAll();
+    }
+
+    /**
      * Zoekt de pechverhelper en vergrendelt zijn rij tot het einde van de transactie (FOR UPDATE).
      * Zo kan dezelfde pechverhelper niet in twee tabbladen tegelijk twee oproepen aannemen.
      * Enkel gebruiken binnen een transactie (zie Call::accept()).
