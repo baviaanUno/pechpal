@@ -36,9 +36,12 @@ class Call implements iSaveable
     protected ?int $mechanicId = null;       // null zolang niemand de oproep aannam
     protected ?string $timeAccepted = null;
 
-    // Extra info, enkel gevuld als de oproep uit de database komt (allForCustomer)
+    // Extra info, enkel gevuld als de oproep uit de database komt
     protected string $licensePlate = "";
     protected string $vehicleName = "";       // bv. "Volkswagen Golf"
+    protected string $vehicleFuel = "";
+    protected string $vehicleType = "";
+    protected string $customerName = "";
     protected ?string $mechanicName = null;   // null zolang niemand de oproep aannam
 
     public function getId(): ?int
@@ -66,6 +69,11 @@ class Call implements iSaveable
     public function isOpen(): bool
     {
         return in_array($this->status, self::OPEN_STATUSES, true);
+    }
+
+    public function isOwnedBy(int $pechverhelperId): bool
+    {
+        return $this->mechanicId === $pechverhelperId;
     }
 
     public function isExtra(): bool
@@ -99,6 +107,21 @@ class Call implements iSaveable
     public function getVehicleName(): string
     {
         return $this->vehicleName;
+    }
+
+    public function getVehicleFuelLabel(): string
+    {
+        return Vehicle::FUELS[$this->vehicleFuel] ?? $this->vehicleFuel;
+    }
+
+    public function getVehicleTypeLabel(): string
+    {
+        return Vehicle::TYPES[$this->vehicleType] ?? $this->vehicleType;
+    }
+
+    public function getCustomerName(): string
+    {
+        return $this->customerName;
     }
 
     public function getMechanicName(): ?string
@@ -277,10 +300,12 @@ class Call implements iSaveable
         return $row ? self::fromRow($row) : null;
     }
 
-    /** Een oproep zoeken, maar enkel als ze door deze pechverhelper werd aangenomen (anders null) */
+    /** Een oproep zoeken die van deze pechverhelper is of nog door niemand werd aangenomen */
     public static function findForPechverhelper(int $id, int $pechverhelperId): ?Call
     {
-        $stmt = Db::getConnection()->prepare(self::selectSql() . " WHERE c.id = :id AND c.mechanic_id = :mechanic_id");
+        $stmt = Db::getConnection()->prepare(self::selectSql() . "
+             WHERE c.id = :id
+               AND (c.mechanic_id = :mechanic_id OR (c.mechanic_id IS NULL AND c.status = 'open'))");
         $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
         $stmt->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
         $stmt->execute();
@@ -339,6 +364,7 @@ class Call implements iSaveable
         return array_map([self::class, "fromRow"], $stmt->fetchAll());
     }
 
+    /** Oproep + voertuig- en klantnaam + naam van de pechverhelper (als die er al is) */
     /** Het aantal oproepen dat is afgehandeld */
     public static function getAllDone(): int
     {
@@ -395,11 +421,13 @@ class Call implements iSaveable
     /** Oproep + nummerplaat en naam van het voertuig + naam van de pechverhelper (als die er al is) */
     protected static function selectSql(): string
     {
-        return "SELECT c.*, v.license_plate, v.brand, v.model,
+        return "SELECT c.*, v.license_plate, v.brand, v.model, v.fuel, v.type,
+                       customer.firstname AS customer_firstname, customer.lastname AS customer_lastname,
                        m.firstname AS mechanic_firstname, m.lastname AS mechanic_lastname
                 FROM calls c
                 JOIN subscriptions s ON s.id = c.subscription_id
                 JOIN vehicles v ON v.id = s.vehicle_id
+                JOIN customers customer ON customer.id = v.customer_id
                 LEFT JOIN mechanics m ON m.id = c.mechanic_id";
     }
 
@@ -422,6 +450,9 @@ class Call implements iSaveable
         $call->timeAccepted = $row["time_accepted"];
         $call->licensePlate = $row["license_plate"];
         $call->vehicleName = $row["brand"] . " " . $row["model"];
+        $call->vehicleFuel = $row["fuel"];
+        $call->vehicleType = $row["type"];
+        $call->customerName = $row["customer_firstname"] . " " . $row["customer_lastname"];
         $call->mechanicName = $row["mechanic_firstname"] !== null
             ? $row["mechanic_firstname"] . " " . $row["mechanic_lastname"]
             : null;
