@@ -1,12 +1,45 @@
 <?php
-// A02 · Gebruikers: overzicht van klanten en pechverhelpers (medewerker en admin), issues #27 en #28
+// A02 · Gebruikers: overzicht en beheer van klanten en pechverhelpers, issues #27, #28 en #29
 include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
 use PechPal\Customer;
+use PechPal\Csrf;
+use PechPal\Flash;
 use PechPal\Pechverhelper;
 
 Auth::requireRole("medewerker", "admin");
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    Auth::requireRole("admin");
+    Csrf::check();
+
+    $id = get_int("id");
+    if ($id === null) {
+        not_found("Deze pechverhelper bestaat niet.", "/admin/gebruikers.php?tab=pechverhelpers", "Gebruikers");
+    }
+    $pechverhelper = Pechverhelper::findById($id);
+    if ($pechverhelper === null) {
+        not_found("Deze pechverhelper bestaat niet.", "/admin/gebruikers.php?tab=pechverhelpers", "Gebruikers");
+    }
+
+    try {
+        $action = post("action");
+        if ($action === "deactivate") {
+            $pechverhelper->deactivate();
+            Flash::set("De pechverhelper is gedeactiveerd.");
+        } elseif ($action === "activate") {
+            $pechverhelper->activate();
+            Flash::set("De pechverhelper is geactiveerd.");
+        } else {
+            http_response_code(400);
+            exit("Ongeldige actie.");
+        }
+    } catch (\DomainException $e) {
+        Flash::set($e->getMessage(), "danger");
+    }
+    redirect("/admin/gebruikers.php?tab=pechverhelpers");
+}
 
 // Wat de admin in de zoekbalk typte staat in de URL: gebruikers.php?zoek=sarah
 $search = is_string($_GET["zoek"] ?? null) ? trim($_GET["zoek"]) : "";
@@ -37,6 +70,10 @@ include_once(__DIR__ . "/../templates/header.php");
            href="<?= e(url("/admin/gebruikers.php?tab=pechverhelpers&zoek=" . rawurlencode($search))) ?>"
            aria-current="<?= e($tab === "pechverhelpers" ? "page" : "false") ?>">Pechverhelpers</a>
     </nav>
+
+    <?php if ($tab === "pechverhelpers" && Auth::role() === "admin"): ?>
+        <a class="btn btn-primary" href="<?= e(url("/admin/nieuwe-pechverhelper.php")) ?>">+ Pechverhelper</a>
+    <?php endif; ?>
 
     <form method="get" action="<?= e(url("/admin/gebruikers.php")) ?>">
         <input type="hidden" name="tab" value="<?= e($tab) ?>">
@@ -94,7 +131,19 @@ include_once(__DIR__ . "/../templates/header.php");
                     <span class="badge <?= e($statusBadgeClasses[$pechverhelper["status"]] ?? "") ?>">
                         <?= e($statusLabels[$pechverhelper["status"]] ?? "Onbekend") ?>
                     </span>
+                    <?php if (!$pechverhelper["active"]): ?>
+                        <span class="badge badge-geannuleerd">Inactief</span>
+                    <?php endif; ?>
                 </div>
+                <?php if (Auth::role() === "admin"): ?>
+                    <form method="post" action="<?= e(url("/admin/gebruikers.php?id=" . rawurlencode((string) $pechverhelper["id"]))) ?>">
+                        <?= Csrf::field() ?>
+                        <button class="btn btn-secondary" type="submit"
+                                name="action" value="<?= e($pechverhelper["active"] ? "deactivate" : "activate") ?>">
+                            <?= e($pechverhelper["active"] ? "Deactiveren" : "Activeren") ?>
+                        </button>
+                    </form>
+                <?php endif; ?>
             </article>
         <?php endforeach; ?>
     <?php endif; ?>

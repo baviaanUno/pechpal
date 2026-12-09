@@ -255,6 +255,9 @@ class Call implements iSaveable
             if ($pechverhelper === null) {
                 throw new \Exception("Pechverhelper niet gevonden.");
             }
+            if (!$pechverhelper->isActive()) {
+                throw CallException::mechanicInactive();
+            }
             if ($pechverhelper->hasActiveCall()) {
                 throw CallException::mechanicBusy();
             }
