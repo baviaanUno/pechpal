@@ -45,6 +45,7 @@ h3 { font-size: 16px; line-height: 22px; font-weight: 600; }
 
 /* Kaarten */
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+.dossier-call { color: var(--text); font-weight: 400; }
 .card-navy { background: var(--navy); color: #fff; border: 0; border-radius: 22px; padding: 20px; display: flex; flex-direction: column; gap: 8px; }
 .card-orange { background: var(--orange-soft); border: 0; }
 
