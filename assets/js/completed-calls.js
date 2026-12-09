@@ -19,7 +19,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 return;
             }
 
-            count.textContent = String(data.count);
+            count.textContent = new Intl.NumberFormat("nl-BE").format(data.count);
             status.textContent = "Bijgewerkt om " + new Date().toLocaleTimeString("nl-BE");
         } catch (error) {
             status.textContent = "Het aantal afgehandelde oproepen is tijdelijk niet beschikbaar.";
