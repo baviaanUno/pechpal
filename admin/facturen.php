@@ -39,6 +39,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 try {
+    $totals = Invoice::getTotals();
+} catch (\Throwable $e) {
+    error_log($e);
+    throw new \Exception("De totalen van de facturen konden niet worden opgehaald.");
+}
+
+try {
     $invoices = Invoice::getByStatus($status);
 } catch (\Throwable $e) {
     error_log($e);
@@ -57,6 +64,19 @@ include_once(__DIR__ . "/../templates/header.php");
     <a class="small" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
 </header>
 <main class="content">
+    <div class="grid-2">
+        <section class="card center" aria-label="Totaal openstaande facturen">
+            <strong><?= e((string) $totals["openstaand"]["count"]) ?></strong>
+            <p class="small muted">Openstaand</p>
+            <p class="small muted">Totaal: <?= e(euro($totals["openstaand"]["total"])) ?></p>
+        </section>
+        <section class="card center" aria-label="Totaal betaalde facturen">
+            <strong><?= e((string) $totals["betaald"]["count"]) ?></strong>
+            <p class="small muted">Betaald</p>
+            <p class="small muted">Totaal: <?= e(euro($totals["betaald"]["total"])) ?></p>
+        </section>
+    </div>
+
     <nav class="row" aria-label="Facturen filter">
         <a class="<?= e($status === null ? "btn btn-primary" : "btn btn-secondary") ?>"
            href="<?= e(url("/admin/facturen.php")) ?>">Alle</a>
