@@ -241,7 +241,7 @@ class Pechverhelper implements iPerson, iSaveable
         $pechverhelper->firstname = $row["firstname"];
         $pechverhelper->lastname = $row["lastname"];
         $pechverhelper->status = $row["status"];
-        $pechverhelper->active = (bool)$row["active"];
+        //$pechverhelper->active = (bool)$row["active"];
         return $pechverhelper;
     }
 }

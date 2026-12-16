@@ -199,29 +199,74 @@ class Call implements iSaveable
      * Oproep plaatsen voor dit lidmaatschap. Controleert de regels uit de opdracht:
      * - er moet een locatie zijn (GPS of adres)
      * - per voertuig maar één lopende oproep
-     * De kostprijs voor de firma komt uit Tariff en wordt bij de oproep bewaard.
+     * - voor extra oproepen moet de klant vooraf akkoord gaan
+     * Geeft false terug als eerst akkoord nodig is; anders plaatst ze de oproep en geeft true terug.
      */
-    public function place(Subscription $subscription): void
+    public function place(Subscription $subscription, bool $extraCallConfirmed = false): bool
     {
         if ($this->latitude === null && $this->address === null) {
             throw new \Exception("Gebruik je locatie of typ een adres, zodat de pechverhelper je vindt.");
         }
-        if (self::hasOpenCall($subscription->getVehicleId())) {
-            throw new \Exception("Er loopt al een oproep voor dit voertuig.");
+
+        $subscriptionId = $subscription->getId();
+        if ($subscriptionId === null) {
+            throw new \Exception("Dit lidmaatschap is niet geldig.");
         }
-        $this->subscriptionId = $subscription->getId();
-        $this->status = "open";
-        $this->costCompany = Tariff::current()->getCallCost();
-        $this->save();
+
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            $lock = $conn->prepare("SELECT id FROM subscriptions WHERE id = :id FOR UPDATE");
+            $lock->bindValue(":id", $subscriptionId, \PDO::PARAM_INT);
+            $lock->execute();
+            if ($lock->fetchColumn() === false) {
+                throw new \Exception("Dit lidmaatschap bestaat niet meer.");
+            }
+
+            if (self::hasOpenCall($subscription->getVehicleId())) {
+                throw new \Exception("Er loopt al een oproep voor dit voertuig.");
+            }
+
+            $tariff = Tariff::current();
+            $this->isExtra = $subscription->needsExtraPayment();
+            if ($this->isExtra && !$extraCallConfirmed) {
+                $conn->rollBack();
+                return false;
+            }
+
+            $this->subscriptionId = $subscriptionId;
+            $this->status = "open";
+            $this->costCompany = $tariff->getCallCost();
+            $this->priceCustomer = $this->isExtra ? $tariff->getExtraCallPrice() : 0.0;
+            $this->save();
+
+            if ($this->isExtra) {
+                $invoice = new Invoice();
+                $invoice->setCustomerId($subscription->getCustomerId())
+                    ->setCallId($this->id)
+                    ->setType("supplement")
+                    ->setAmountExcl($this->priceCustomer)
+                    ->setVatPct($tariff->getVatPct())
+                    ->save();
+            }
+
+            $conn->commit();
+            return true;
+        } catch (\Throwable $e) {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
+            throw $e;
+        }
     }
 
     public function save(): void
     {
         $conn = Db::getConnection();
         $stmt = $conn->prepare("INSERT INTO calls (subscription_id, latitude, longitude, address, description,
-                                                   status, cost_company, time_request)
+                                                   status, is_extra, price_customer, cost_company, time_request)
                                 VALUES (:subscription_id, :latitude, :longitude, :address, :description,
-                                        :status, :cost_company, :time_request)");
+                                        :status, :is_extra, :price_customer, :cost_company, :time_request)");
         $stmt->bindValue(":subscription_id", $this->subscriptionId, \PDO::PARAM_INT);
         // GPS en adres mogen leeg zijn (NULL), maar niet allebei: dat controleert place()
         $stmt->bindValue(":latitude", $this->latitude, $this->latitude === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
@@ -229,6 +274,8 @@ class Call implements iSaveable
         $stmt->bindValue(":address", $this->address, $this->address === null ? \PDO::PARAM_NULL : \PDO::PARAM_STR);
         $stmt->bindValue(":description", $this->description);
         $stmt->bindValue(":status", $this->status);
+        $stmt->bindValue(":is_extra", (int)$this->isExtra, \PDO::PARAM_INT);
+        $stmt->bindValue(":price_customer", $this->priceCustomer);
         $stmt->bindValue(":cost_company", $this->costCompany);
         $stmt->bindValue(":time_request", date("Y-m-d H:i:s"));
         $stmt->execute();
