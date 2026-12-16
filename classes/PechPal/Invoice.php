@@ -118,6 +118,21 @@ class Invoice implements iSaveable
         return $this;
     }
 
+    public static function countUnpaidForCustomer(int $customerId): int
+    {
+        if ($customerId <= 0) {
+            throw new \Exception("Ongeldige klant.");
+        }
+
+        $stmt = Db::getConnection()->prepare(
+            "SELECT COUNT(*) FROM invoices WHERE customer_id = :customer_id AND paid = :paid"
+        );
+        $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->bindValue(":paid", 0, \PDO::PARAM_INT);
+        $stmt->execute();
+        return (int)$stmt->fetchColumn();
+    }
+
     public static function countUnpaid(): int
     {
         $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM invoices WHERE paid = 0");

@@ -6,11 +6,16 @@ use PechPal\Account;
 use PechPal\Auth;
 use PechPal\Csrf;
 use PechPal\Db;
+use PechPal\Invoice;
 
 Auth::requireRole("klant");
 
 $customer = Auth::customer();
 if ($customer === null) {
+    throw new \Exception("Je klantprofiel kon niet worden gevonden.");
+}
+$customerId = $customer->getId();
+if ($customerId === null) {
     throw new \Exception("Je klantprofiel kon niet worden gevonden.");
 }
 
@@ -19,9 +24,18 @@ if ($account === null) {
     throw new \Exception("Je account kon niet worden gevonden.");
 }
 
+$vehicles = $customer->getVehicles();
+$vehicleCount = count($vehicles);
+$activeMembershipCount = count(array_filter(
+    $vehicles,
+    fn($vehicle) => $vehicle->hasActiveSubscription()
+));
+$unpaidInvoiceCount = Invoice::countUnpaidForCustomer($customerId);
+
 $profileFirstname = $customer->getFirstname();
 $profileLastname = $customer->getLastname();
 $profileFullName = $customer->getFullName();
+$initials = mb_strtoupper(mb_substr($profileFirstname, 0, 1) . mb_substr($profileLastname, 0, 1));
 
 $errors = [];
 $isEditing = false;
@@ -88,9 +102,6 @@ include_once(__DIR__ . "/../templates/header.php");
             <?= Csrf::field() ?>
             <div class="section-title">
                 <h2 id="personal-data-title">Persoonlijke gegevens</h2>
-                <?php if (!$isEditing): ?>
-                    <button class="btn btn-secondary profile-edit" type="submit" name="action" value="edit">Bewerken</button>
-                <?php endif; ?>
             </div>
             <?php if ($isEditing): ?>
                 <div class="stack-sm">
@@ -132,8 +143,71 @@ include_once(__DIR__ . "/../templates/header.php");
                         <dd><?= e($account->getEmail()) ?></dd>
                     </div>
                 </dl>
+                 <?php if (!$isEditing): ?>
+                    <button class="btn btn-secondary profile-edit center small muted" type="submit" name="action" value="edit">Bewerken</button>
+                <?php endif; ?>
             <?php endif; ?>
         </form>
+    </section>
+
+    <section class="card info-data" aria-label="Overige profielinformatie">
+        <a class="profile-info-row" href="<?= e(url("/klant/voertuigen.php")) ?>">
+            <span class="profile-info-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M5 17h14l1-5-2-5H6l-2 5 1 5Z"/><path d="M7 17v2m10-2v2"/><circle cx="7.5" cy="14.5" r="1.5"/><circle cx="16.5" cy="14.5" r="1.5"/>
+                </svg>
+            </span>
+            <span class="profile-info-copy">
+                <span class="profile-info-title">Mijn voertuigen</span>
+                <span class="small muted"><?= e($vehicleCount . ($vehicleCount === 1 ? " voertuig" : " voertuigen")) ?></span>
+            </span>
+            <svg class="profile-info-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m9 18 6-6-6-6"/>
+            </svg>
+        </a>
+        <div class="profile-info-row">
+            <span class="profile-info-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5m-9 4h4m-4 4h6"/>
+                </svg>
+            </span>
+            <span class="profile-info-copy">
+                <span class="profile-info-title">Facturen</span>
+                <span class="small muted"><?= e($unpaidInvoiceCount === 0 ? "Geen openstaande" : $unpaidInvoiceCount . " openstaand") ?></span>
+            </span>
+            <?php if ($unpaidInvoiceCount > 0): ?>
+                <span class="badge badge-openstaand">Openstaand</span>
+            <?php endif; ?>
+        </div>
+        <a class="profile-info-row" href="<?= e(url("/klant/voertuigen.php")) ?>">
+            <span class="profile-info-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
+                 stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 22s8-4 8-11V5l-8-3-8 3v6c0 7 8 11 8 11Z"/>
+                </svg>
+            </span>
+            <span class="profile-info-copy">
+                <span class="profile-info-title">Lidmaatschappen</span>
+                <span class="small muted">
+                    <?= e($activeMembershipCount === 0
+                        ? "Geen actieve lidmaatschappen"
+                        : $activeMembershipCount . " actief") ?>
+                </span>
+            </span>
+            <svg class="profile-info-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m9 18 6-6-6-6"/>
+            </svg>
+        </a>
+        <div class="profile-info-row">
+            <span class="profile-info-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
+                </svg>
+            </span>
+            <span class="profile-info-copy">
+                <span class="profile-info-title">Wachtwoord wijzigen</span>
+            </span>
+        </div>
     </section>
 
     <a class="btn btn-danger profile-logout" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
