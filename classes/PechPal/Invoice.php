@@ -22,6 +22,7 @@ class Invoice implements iSaveable
     protected string $invoiceDate = "";
     protected bool $paid = false;
     protected ?string $paidDate = null;
+    protected ?string $vehicleDescription = null;
 
     public function getId(): ?int
     {
@@ -36,6 +37,11 @@ class Invoice implements iSaveable
     public function getInvoiceDate(): string
     {
         return $this->invoiceDate;
+    }
+
+    public function getVehicleDescription(): ?string
+    {
+        return $this->vehicleDescription;
     }
 
     public function setCustomerId(int $customerId): self
@@ -210,9 +216,15 @@ class Invoice implements iSaveable
         }
 
         $stmt = Db::getConnection()->prepare(
-            "SELECT * FROM invoices
-             WHERE customer_id = :customer_id AND paid = :paid
-             ORDER BY invoice_date DESC, id DESC"
+            "SELECT i.*,
+                    CONCAT(v.license_plate, ' · ', v.brand, ' ', v.model) AS vehicle_description
+             FROM invoices i
+             LEFT JOIN subscriptions membership_subscription ON membership_subscription.id = i.subscription_id
+             LEFT JOIN calls c ON c.id = i.call_id
+             LEFT JOIN subscriptions call_subscription ON call_subscription.id = c.subscription_id
+             LEFT JOIN vehicles v ON v.id = COALESCE(membership_subscription.vehicle_id, call_subscription.vehicle_id)
+             WHERE i.customer_id = :customer_id AND i.paid = :paid
+             ORDER BY i.invoice_date DESC, i.id DESC"
         );
         $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
         $stmt->bindValue(":paid", 0, \PDO::PARAM_INT);
@@ -318,6 +330,7 @@ class Invoice implements iSaveable
         $invoice->invoiceDate = $row["invoice_date"];
         $invoice->paid = (bool)$row["paid"];
         $invoice->paidDate = $row["paid_date"];
+        $invoice->vehicleDescription = $row["vehicle_description"] ?? null;
         return $invoice;
     }
 }

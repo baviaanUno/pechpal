@@ -78,6 +78,7 @@ include_once(__DIR__ . "/../templates/header.php");
                 <p class="small muted">
                     <?= e(ucfirst($invoice->getType())) ?> · <?= e(fmt_date($invoice->getInvoiceDate())) ?>
                 </p>
+                <p class="small"><?= e($invoice->getVehicleDescription() ?? "Geen voertuig gekoppeld") ?></p>
                 <div class="between">
                     <span class="muted">Totaal incl. btw</span>
                     <strong><?= e(euro($invoice->getAmountIncl())) ?></strong>

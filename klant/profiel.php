@@ -201,7 +201,7 @@ include_once(__DIR__ . "/../templates/header.php");
                 <path d="m9 18 6-6-6-6"/>
             </svg>
         </a>
-        <div class="profile-info-row">
+        <a class="profile-info-row" href="<?= e(url("/klant/wachtwoord-wijzigen.php")) ?>">
             <span class="profile-info-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
@@ -210,7 +210,10 @@ include_once(__DIR__ . "/../templates/header.php");
             <span class="profile-info-copy">
                 <span class="profile-info-title">Wachtwoord wijzigen</span>
             </span>
-        </div>
+            <svg class="profile-info-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m9 18 6-6-6-6"/>
+            </svg>
+        </a>
     </section>
 
     <a class="btn btn-danger profile-logout" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
