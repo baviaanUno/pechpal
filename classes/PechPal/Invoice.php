@@ -132,6 +132,34 @@ class Invoice implements iSaveable
         return (float)$stmt->fetchColumn();
     }
 
+    /**
+     * @return array{openstaand: array{total: float, count: int}, betaald: array{total: float, count: int}}
+     */
+    public static function getTotals(): array
+    {
+        $stmt = Db::getConnection()->prepare(
+            "SELECT
+                COALESCE(SUM(CASE WHEN paid = 0 THEN amount_incl ELSE 0 END), 0) AS openstaand_total,
+                COUNT(CASE WHEN paid = 0 THEN 1 END) AS openstaand_count,
+                COALESCE(SUM(CASE WHEN paid = 1 THEN amount_incl ELSE 0 END), 0) AS betaald_total,
+                COUNT(CASE WHEN paid = 1 THEN 1 END) AS betaald_count
+             FROM invoices"
+        );
+        $stmt->execute();
+        $totals = $stmt->fetch();
+
+        return [
+            "openstaand" => [
+                "total" => (float)$totals["openstaand_total"],
+                "count" => (int)$totals["openstaand_count"],
+            ],
+            "betaald" => [
+                "total" => (float)$totals["betaald_total"],
+                "count" => (int)$totals["betaald_count"],
+            ],
+        ];
+    }
+
     /** @return array<int, array<string, mixed>> Facturen inclusief klantnaam */
     public static function getByStatus(?string $status = null): array
     {
