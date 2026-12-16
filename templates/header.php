@@ -13,7 +13,7 @@ use PechPal\Flash;
     <title><?= e($title ?? "PechPal") ?> · PechPal</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
-    <link rel="stylesheet" href="<?= e(url("/assets/css/app.css")) ?>">
+    <link rel="stylesheet" href="<?= e(url("/assets/css/app.css?v=" . filemtime(__DIR__ . "/../assets/css/app.css"))) ?>">
 </head>
 <body class="<?= !empty($plain) ? "bg-surface" : "" ?>">
 <div class="screen">

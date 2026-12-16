@@ -5,6 +5,7 @@ include_once(__DIR__ . "/../bootstrap.php");
 use PechPal\Auth;
 use PechPal\Csrf;
 use PechPal\Flash;
+use PechPal\Invoice;
 use PechPal\Subscription;
 use PechPal\Tariff;
 use PechPal\Vehicle;
@@ -12,32 +13,44 @@ use PechPal\Vehicle;
 Auth::requireRole("klant");
 
 $customer = Auth::customer();
+if ($customer === null) {
+    throw new \Exception("Je klantprofiel kon niet worden gevonden.");
+}
+$customerId = $customer->getId();
+if ($customerId === null) {
+    throw new \Exception("Je klantprofiel kon niet worden gevonden.");
+}
 
 // 1. Is het id een geldig getal?  2. Is het voertuig van deze klant?
 $vehicleId = get_int("vehicle");
-$vehicle = $vehicleId === null ? null : Vehicle::findForCustomer($vehicleId, $customer->getId());
+$vehicle = $vehicleId === null ? null : Vehicle::findForCustomer($vehicleId, $customerId);
 
 if ($vehicle === null) {
     not_found("Dit voertuig bestaat niet of is niet van jou.", "/klant/voertuigen.php", "Voertuigen");
 }
 
-// Knop "Betalen": gesimuleerde betaling -> lidmaatschap + betaalde factuur (in één transactie)
 $error = null;
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Csrf::check();
+    if (post("action") !== "request") {
+        throw new \Exception("Ongeldige actie.");
+    }
+
     try {
-        $subscription = Subscription::buy($customer->getId(), $vehicle->getId());
-        Flash::set("Betaling gelukt. " . $vehicle->getLicensePlate() . " is gedekt tot " . fmt_date($subscription->getEndDate()) . ".");
-        redirect("/klant/voertuigen.php");
+        Subscription::request($customerId, $vehicle->getId());
+        Flash::set("Je aanvraag is verstuurd. De factuur staat klaar bij Facturen.");
+        redirect("/klant/lidmaatschap.php?vehicle=" . $vehicle->getId());
+    } catch (\PDOException $e) {
+        error_log($e);
+        throw new \Exception("Je aanvraag kon niet worden verwerkt. Probeer het later opnieuw.");
     } catch (Exception $e) {
-        $error = $e->getMessage(); // bv. "Dit voertuig heeft al een actief lidmaatschap."
+        $error = $e->getMessage();
     }
 }
 
+$hasUnpaidMembershipRequest = Invoice::hasUnpaidMembershipForVehicle($customerId, $vehicle->getId());
 $tariff = Tariff::current();
-$price = Subscription::calculatePrice($customer->getId(), $vehicle->getId());
-$startDate = date("Y-m-d");
-$endDate = date("Y-m-d", strtotime("+1 year -1 day")); // zelfde periode als in Subscription::buy()
+$price = Subscription::calculatePrice($customerId, $vehicle->getId());
 
 $title = "Lidmaatschap";
 $active = "Voertuigen";
@@ -72,7 +85,7 @@ include_once(__DIR__ . "/../templates/header.php");
         <section class="card stack-sm">
             <div class="between small">
                 <span class="muted">Periode</span>
-                <strong><?= e(fmt_date($startDate) . " – " . fmt_date($endDate)) ?></strong>
+                <strong>1 jaar vanaf betaling</strong>
             </div>
             <div class="between small">
                 <span class="muted">Lidmaatschap</span>
@@ -104,11 +117,24 @@ include_once(__DIR__ . "/../templates/header.php");
             Elke extra oproep kost <?= e(euro($tariff->getExtraCallPrice())) ?> excl. btw.
         </section>
 
-        <form method="post" onsubmit="return confirm('<?= e(euro($price["incl"])) ?> betalen?');">
+    <?php endif; ?>
+
+    <?php if ($hasUnpaidMembershipRequest): ?>
+        <div class="alert alert-warning">
+            Er staat al een openstaande factuur klaar voor dit voertuig. Het lidmaatschap wordt actief na betaling.
+        </div>
+        <a class="btn btn-secondary" href="<?= e(url("/klant/facturen.php")) ?>">Naar openstaande facturen</a>
+    <?php endif; ?>
+
+    <?php if (!$vehicle->hasActiveSubscription() && !$hasUnpaidMembershipRequest): ?>
+        <form method="post" onsubmit="return confirm('Lidmaatschap aanvragen voor <?= e(euro($price["incl"])) ?>?');">
             <?= Csrf::field() ?>
-            <button class="btn btn-primary" type="submit">Betalen · <?= e(euro($price["incl"])) ?></button>
+            <input type="hidden" name="action" value="request">
+            <button class="btn btn-primary" type="submit">
+                Lidmaatschap aanvragen · <?= e(euro($price["incl"])) ?>
+            </button>
         </form>
-        <p class="small muted center">Dit is een gesimuleerde betaling: er wordt geen geld afgeschreven.</p>
+        <p class="small muted center">Je ontvangt een openstaande factuur. De dekking start pas na betaling.</p>
     <?php endif; ?>
 </main>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

@@ -55,7 +55,10 @@ class Subscription
         $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM subscriptions s
                                               JOIN vehicles v ON v.id = s.vehicle_id
                                               WHERE v.customer_id = :customer_id AND v.id <> :vehicle_id
-                                                AND :today BETWEEN s.start_date AND s.end_date");
+                                                AND :today BETWEEN s.start_date AND s.end_date
+                                                AND NOT EXISTS (SELECT 1 FROM invoices i
+                                                                WHERE i.subscription_id = s.id
+                                                                  AND i.type = 'lidmaatschap' AND i.paid = 0)");
         $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
         $stmt->bindValue(":vehicle_id", $vehicleId, \PDO::PARAM_INT);
         $stmt->bindValue(":today", date("Y-m-d"));
@@ -73,34 +76,53 @@ class Subscription
         ];
     }
 
-    /**
-     * Lidmaatschap kopen (betaling gesimuleerd): lidmaatschap + betaalde factuur, in één transactie.
-     * Het jaar loopt vanaf vandaag tot de dag vóór dezelfde datum volgend jaar.
-     */
+    /** Maakt een aanvraag met openstaande factuur; de dekking start pas na betaling. */
+    public static function request(int $customerId, int $vehicleId): Subscription
+    {
+        return self::createForVehicle($customerId, $vehicleId, false);
+    }
+
+    /** Direct betaald lidmaatschap; gebruikt voor bestaande workflows zoals de demo-seed. */
     public static function buy(int $customerId, int $vehicleId): Subscription
     {
-        // Is het voertuig van deze klant, en heeft het nog geen actief lidmaatschap?
-        $vehicle = Vehicle::findForCustomer($vehicleId, $customerId);
-        if ($vehicle === null) {
-            throw new \Exception("Dit voertuig bestaat niet of is niet van jou.");
-        }
-        if ($vehicle->hasActiveSubscription()) {
-            throw new \Exception("Dit voertuig heeft al een actief lidmaatschap.");
-        }
+        return self::createForVehicle($customerId, $vehicleId, true);
+    }
 
-        $price = self::calculatePrice($customerId, $vehicleId);
-
-        $subscription = new Subscription();
-        $subscription->vehicleId = $vehicleId;
-        $subscription->startDate = date("Y-m-d");
-        $subscription->endDate = date("Y-m-d", strtotime("+1 year -1 day"));
-        $subscription->priceExcl = $price["excl"];
-        $subscription->discountPct = $price["discount_pct"];
-
+    private static function createForVehicle(int $customerId, int $vehicleId, bool $paid): Subscription
+    {
         $conn = Db::getConnection();
         $conn->beginTransaction();
         try {
-            // 1. het lidmaatschap
+            $stmt = $conn->prepare(
+                "SELECT id FROM vehicles WHERE id = :vehicle_id AND customer_id = :customer_id FOR UPDATE"
+            );
+            $stmt->bindValue(":vehicle_id", $vehicleId, \PDO::PARAM_INT);
+            $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+            $stmt->execute();
+            if ($stmt->fetchColumn() === false) {
+                throw new \Exception("Dit voertuig bestaat niet of is niet van jou.");
+            }
+
+            $vehicle = Vehicle::findForCustomer($vehicleId, $customerId);
+            if ($vehicle === null) {
+                throw new \Exception("Dit voertuig bestaat niet of is niet van jou.");
+            }
+            if ($vehicle->hasActiveSubscription()) {
+                throw new \Exception("Dit voertuig heeft al een actief lidmaatschap.");
+            }
+            if (!$paid && Invoice::hasUnpaidMembershipForVehicle($customerId, $vehicleId)) {
+                throw new \Exception("Er staat al een openstaande factuur voor dit voertuig.");
+            }
+
+            $price = self::calculatePrice($customerId, $vehicleId);
+            $subscription = new Subscription();
+            $subscription->vehicleId = $vehicleId;
+            $subscription->startDate = date("Y-m-d");
+            $subscription->endDate = date("Y-m-d", strtotime("+1 year -1 day"));
+            $subscription->priceExcl = $price["excl"];
+            $subscription->discountPct = $price["discount_pct"];
+
+            // 1. het lidmaatschap (een aanvraag blijft inactief tot de factuur betaald is)
             $stmt = $conn->prepare("INSERT INTO subscriptions (vehicle_id, start_date, end_date, price_excl, discount_pct)
                                     VALUES (:vehicle_id, :start_date, :end_date, :price_excl, :discount_pct)");
             $stmt->bindValue(":vehicle_id", $vehicleId, \PDO::PARAM_INT);
@@ -111,15 +133,17 @@ class Subscription
             $stmt->execute();
             $subscription->id = (int)$conn->lastInsertId();
 
-            // 2. de betaalde factuur (method chaining)
+            // 2. de factuur; alleen buy markeert die meteen als betaald
             $invoice = new Invoice();
             $invoice->setCustomerId($customerId)
                 ->setSubscriptionId($subscription->id)
                 ->setType("lidmaatschap")
                 ->setAmountExcl($price["excl"])
-                ->setVatPct($price["vat_pct"])
-                ->markPaid()
-                ->save();
+                ->setVatPct($price["vat_pct"]);
+            if ($paid) {
+                $invoice->markPaid();
+            }
+            $invoice->save();
 
             $conn->commit();   // allebei gelukt: definitief
         } catch (\Throwable $e) {
@@ -127,6 +151,70 @@ class Subscription
             throw $e;
         }
         return $subscription;
+    }
+
+    public static function activateRequestedForCustomer(int $subscriptionId, int $customerId): void
+    {
+        if ($subscriptionId <= 0 || $customerId <= 0) {
+            throw new \Exception("Ongeldig lidmaatschap of klant.");
+        }
+
+        $conn = Db::getConnection();
+        $stmt = $conn->prepare(
+            "SELECT s.vehicle_id
+             FROM subscriptions s
+             JOIN vehicles v ON v.id = s.vehicle_id
+             JOIN invoices i ON i.subscription_id = s.id
+             WHERE s.id = :subscription_id
+               AND v.customer_id = :vehicle_customer_id
+               AND i.customer_id = :invoice_customer_id
+               AND i.type = :invoice_type
+               AND i.paid = :paid"
+        );
+        $stmt->bindValue(":subscription_id", $subscriptionId, \PDO::PARAM_INT);
+        $stmt->bindValue(":vehicle_customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->bindValue(":invoice_customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->bindValue(":invoice_type", "lidmaatschap");
+        $stmt->bindValue(":paid", 0, \PDO::PARAM_INT);
+        $stmt->execute();
+        $vehicleId = $stmt->fetchColumn();
+        if ($vehicleId === false) {
+            throw new \Exception("De openstaande lidmaatschapsaanvraag kon niet worden gevonden.");
+        }
+        $vehicleId = (int)$vehicleId;
+
+        $today = date("Y-m-d");
+        // Meerdere betaalde aanvragen voor hetzelfde voertuig lopen na elkaar, niet tegelijk.
+        $stmt = $conn->prepare(
+            "SELECT MAX(s.end_date)
+             FROM subscriptions s
+             WHERE s.vehicle_id = :vehicle_id
+               AND s.end_date >= :today
+               AND NOT EXISTS (SELECT 1 FROM invoices i
+                               WHERE i.subscription_id = s.id
+                                 AND i.type = :invoice_type AND i.paid = :paid)"
+        );
+        $stmt->bindValue(":vehicle_id", $vehicleId, \PDO::PARAM_INT);
+        $stmt->bindValue(":today", $today);
+        $stmt->bindValue(":invoice_type", "lidmaatschap");
+        $stmt->bindValue(":paid", 0, \PDO::PARAM_INT);
+        $stmt->execute();
+        $lastEndDate = $stmt->fetchColumn();
+
+        $startDate = $today;
+        if (is_string($lastEndDate) && $lastEndDate !== "") {
+            $startDate = date("Y-m-d", strtotime($lastEndDate . " +1 day"));
+        }
+        $endDate = date("Y-m-d", strtotime($startDate . " +1 year -1 day"));
+
+        $stmt = $conn->prepare(
+            "UPDATE subscriptions SET start_date = :start_date, end_date = :end_date
+             WHERE id = :subscription_id"
+        );
+        $stmt->bindValue(":start_date", $startDate);
+        $stmt->bindValue(":end_date", $endDate);
+        $stmt->bindValue(":subscription_id", $subscriptionId, \PDO::PARAM_INT);
+        $stmt->execute();
     }
 
     /**
@@ -139,6 +227,9 @@ class Subscription
                                               JOIN vehicles v ON v.id = s.vehicle_id
                                               WHERE v.id = :vehicle_id AND v.customer_id = :customer_id
                                                 AND :today BETWEEN s.start_date AND s.end_date
+                                                AND NOT EXISTS (SELECT 1 FROM invoices i
+                                                                WHERE i.subscription_id = s.id
+                                                                  AND i.type = 'lidmaatschap' AND i.paid = 0)
                                               ORDER BY s.end_date DESC LIMIT 1");
         $stmt->bindValue(":vehicle_id", $vehicleId, \PDO::PARAM_INT);
         $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);

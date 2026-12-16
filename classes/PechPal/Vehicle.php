@@ -334,12 +334,19 @@ class Vehicle implements iSaveable
                        s.end_date,
                        (SELECT COUNT(*) FROM calls c
                          WHERE c.subscription_id = s.id AND c.status <> 'geannuleerd') AS calls_used,
-                       (SELECT MAX(s2.end_date) FROM subscriptions s2 WHERE s2.vehicle_id = v.id) AS last_end_date,
+                       (SELECT MAX(s2.end_date) FROM subscriptions s2
+                         WHERE s2.vehicle_id = v.id
+                           AND NOT EXISTS (SELECT 1 FROM invoices i
+                                           WHERE i.subscription_id = s2.id
+                                             AND i.type = 'lidmaatschap' AND i.paid = 0)) AS last_end_date,
                        (SELECT COUNT(*) FROM subscriptions s4 WHERE s4.vehicle_id = v.id) AS subscription_count
                 FROM vehicles v
                 LEFT JOIN subscriptions s ON s.id = (
                     SELECT s3.id FROM subscriptions s3
                     WHERE s3.vehicle_id = v.id AND :today BETWEEN s3.start_date AND s3.end_date
+                      AND NOT EXISTS (SELECT 1 FROM invoices i
+                                      WHERE i.subscription_id = s3.id
+                                        AND i.type = 'lidmaatschap' AND i.paid = 0)
                     ORDER BY s3.end_date DESC LIMIT 1
                 )";
     }
