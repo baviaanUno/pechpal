@@ -7,6 +7,7 @@ use PechPal\Call;
 use PechPal\Csrf;
 use PechPal\Flash;
 use PechPal\Subscription;
+use PechPal\Tariff;
 
 Auth::requireRole("klant");
 
@@ -16,6 +17,11 @@ $customer = Auth::customer();
 $vehicles = array_filter($customer->getVehicles(), fn($vehicle) => $vehicle->hasActiveSubscription());
 
 $errors = [];
+$showExtraCallWarning = false;
+$extraCallConfirmed = false;
+$extraCallNumber = null;
+$extraCallPriceExcl = 0.0;
+$extraCallPriceIncl = 0.0;
 $old = ["vehicle_id" => "", "description" => "", "address" => "", "latitude" => "", "longitude" => ""];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -23,12 +29,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     foreach ($old as $field => $value) {
         $old[$field] = post($field);
     }
+    $extraCallConfirmed = post("confirm_extra_call") === "1";
 
     // het gekozen voertuig: geldig getal + van deze klant + actief lidmaatschap
     $vehicleId = filter_var(post("vehicle_id"), FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
     $subscription = $vehicleId === false ? null : Subscription::findActive($vehicleId, $customer->getId());
     if ($subscription === null) {
         $errors["vehicle_id"] = "Kies een voertuig met een actief lidmaatschap.";
+    } elseif ($subscription->needsExtraPayment()) {
+        $showExtraCallWarning = true;
+        $extraCallNumber = $subscription->countCalls() + 1;
+        $extraCallPriceExcl = Tariff::current()->getExtraCallPrice();
+        $extraCallPriceIncl = Tariff::current()->withVat($extraCallPriceExcl);
     }
 
     $call = new Call();
@@ -37,9 +49,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     attempt($errors, "location", fn() => $call->setLocation(post("latitude"), post("longitude")));
 
     if (!$errors) {
-        attempt($errors, "location", fn() => $call->place($subscription)); // locatie verplicht + max. 1 lopende oproep
+        $placed = false;
+        attempt($errors, "location", function () use ($call, $subscription, $extraCallConfirmed, &$placed): void {
+            $placed = $call->place($subscription, $extraCallConfirmed);
+        });
+        if (!$errors && !$placed) {
+            $showExtraCallWarning = true;
+            $extraCallNumber = $subscription->countCalls() + 1;
+            $extraCallPriceExcl = Tariff::current()->getExtraCallPrice();
+            $extraCallPriceIncl = Tariff::current()->withVat($extraCallPriceExcl);
+        }
     }
-    if (!$errors) {
+    if (!$errors && $placed) {
         Flash::set("Je oproep is verstuurd. Een pechverhelper komt zo snel mogelijk.");
         redirect("/klant/oproepen.php"); // later: naar de pagina om je oproep live te volgen (K08)
     }
@@ -64,6 +85,21 @@ include_once(__DIR__ . "/../templates/header.php");
     <?php else: ?>
         <form method="post" class="stack" novalidate>
             <?= Csrf::field() ?>
+
+            <?php if ($showExtraCallWarning): ?>
+                <div class="alert alert-warning" role="alert">
+                    Dit is je <?= e((string)$extraCallNumber) ?>e oproep, die kost
+                    <?= e(euro($extraCallPriceExcl)) ?> excl. btw
+                    (<?= e(euro($extraCallPriceIncl)) ?> incl.).
+                </div>
+                <label class="field">
+                    <span>
+                        <input type="checkbox" name="confirm_extra_call" value="1"
+                            <?= $extraCallConfirmed ? "checked" : "" ?>>
+                        Ik ga akkoord met de extra kosten.
+                    </span>
+                </label>
+            <?php endif; ?>
 
             <label class="field">Voertuig
                 <select class="input <?= isset($errors["vehicle_id"]) ? "is-invalid" : "" ?>" name="vehicle_id" required>
@@ -106,7 +142,9 @@ include_once(__DIR__ . "/../templates/header.php");
                 <?php endif; ?>
             </label>
 
-            <button class="btn btn-primary" type="submit">Oproep versturen</button>
+            <button class="btn btn-primary" type="submit">
+                <?= $showExtraCallWarning ? "Akkoord en oproep versturen" : "Oproep versturen" ?>
+            </button>
         </form>
     <?php endif; ?>
 </main>

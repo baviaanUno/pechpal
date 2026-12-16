@@ -7,6 +7,7 @@ class Subscription
 {
     protected ?int $id = null;
     protected int $vehicleId = 0;
+    protected int $customerId = 0;
     protected string $startDate = "";
     protected string $endDate = "";
     protected float $priceExcl = 0;
@@ -20,6 +21,11 @@ class Subscription
     public function getVehicleId(): int
     {
         return $this->vehicleId;
+    }
+
+    public function getCustomerId(): int
+    {
+        return $this->customerId;
     }
 
     public function getStartDate(): string
@@ -40,6 +46,28 @@ class Subscription
     public function getDiscountPct(): float
     {
         return $this->discountPct;
+    }
+
+    /** Aantal niet-geannuleerde oproepen binnen dit lidmaatschapsjaar */
+    public function countCalls(): int
+    {
+        if ($this->id === null) {
+            throw new \Exception("Dit lidmaatschap is nog niet opgeslagen.");
+        }
+
+        $stmt = Db::getConnection()->prepare(
+            "SELECT COUNT(*) FROM calls
+             WHERE subscription_id = :subscription_id AND status <> :cancelled_status"
+        );
+        $stmt->bindValue(":subscription_id", $this->id, \PDO::PARAM_INT);
+        $stmt->bindValue(":cancelled_status", "geannuleerd");
+        $stmt->execute();
+        return (int)$stmt->fetchColumn();
+    }
+
+    public function needsExtraPayment(): bool
+    {
+        return $this->countCalls() >= Tariff::current()->getMaxCallsPerYear();
     }
 
     /**
@@ -223,7 +251,7 @@ class Subscription
      */
     public static function findActive(int $vehicleId, int $customerId): ?Subscription
     {
-        $stmt = Db::getConnection()->prepare("SELECT s.* FROM subscriptions s
+        $stmt = Db::getConnection()->prepare("SELECT s.*, v.customer_id FROM subscriptions s
                                               JOIN vehicles v ON v.id = s.vehicle_id
                                               WHERE v.id = :vehicle_id AND v.customer_id = :customer_id
                                                 AND :today BETWEEN s.start_date AND s.end_date
@@ -245,6 +273,7 @@ class Subscription
         $subscription = new Subscription();
         $subscription->id = (int)$row["id"];
         $subscription->vehicleId = (int)$row["vehicle_id"];
+        $subscription->customerId = (int)$row["customer_id"];
         $subscription->startDate = $row["start_date"];
         $subscription->endDate = $row["end_date"];
         $subscription->priceExcl = (float)$row["price_excl"];
