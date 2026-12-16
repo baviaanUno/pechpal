@@ -6,6 +6,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const apiUrl = list.dataset.api;
     const loginUrl = list.dataset.login;
     const acceptUrl = list.dataset.accept;
+    const detailsUrl = list.dataset.details;
     const csrf = list.dataset.csrf;
     const message = document.querySelector("#calls-message");
     const pollingMessage = document.querySelector("#polling-message");
@@ -97,6 +98,10 @@ document.addEventListener("DOMContentLoaded", () => {
             location.append(element("span", "muted", "Locatie"));
             location.append(element("strong", "", call.address ?? "GPS " + call.latitude + ", " + call.longitude));
             card.append(location);
+
+            const detailsLink = element("a", "btn btn-secondary", "Details");
+            detailsLink.href = detailsUrl + "?id=" + encodeURIComponent(call.id);
+            card.append(detailsLink);
 
             const button = element("button", "btn btn-primary", "Aannemen");
             button.type = "button";

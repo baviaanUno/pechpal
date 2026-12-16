@@ -19,6 +19,13 @@ class Auth
         if ($account === null || !$account->checkPassword($password)) {
             return false; // zelfde antwoord bij fout e-mailadres en fout wachtwoord
         }
+        if ($account->getRole() === "pechverhelper") {
+            $accountId = $account->getId();
+            $pechverhelper = $accountId === null ? null : Pechverhelper::findByAccountId($accountId);
+            if ($pechverhelper === null || !$pechverhelper->isActive()) {
+                return false;
+            }
+        }
         session_regenerate_id(true); // nieuwe sessie-id na inloggen (tegen session fixation)
         $_SESSION["account_id"] = $account->getId();
         $_SESSION["role"] = $account->getRole();

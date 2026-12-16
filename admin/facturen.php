@@ -2,16 +2,40 @@
 include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
+use PechPal\Csrf;
+use PechPal\Flash;
 use PechPal\Invoice;
 
 Auth::requireRole("medewerker", "admin");
 
 $status = null;
 if (array_key_exists("status", $_GET)) {
-    if (!is_string($_GET["status"])) {
+    if (!is_string($_GET["status"]) || !in_array($_GET["status"], ["openstaand", "betaald"], true)) {
         throw new \Exception("Ongeldige factuurstatus.");
     }
     $status = $_GET["status"];
+}
+
+if ($_SERVER["REQUEST_METHOD"] === "POST") {
+    Csrf::check();
+
+    if (post("action") !== "mark_paid") {
+        throw new \Exception("Ongeldige factuuractie.");
+    }
+
+    $invoiceId = filter_var(post("invoice_id"), FILTER_VALIDATE_INT, ["options" => ["min_range" => 1]]);
+    if ($invoiceId === false) {
+        throw new \Exception("Ongeldige factuur.");
+    }
+
+    if (Invoice::markAsPaid($invoiceId)) {
+        Flash::set("Factuur #" . $invoiceId . " is als betaald gemarkeerd.");
+    } else {
+        Flash::set("Deze factuur bestaat niet of is al betaald.", "warning");
+    }
+
+    $filterUrl = "/admin/facturen.php" . ($status === null ? "" : "?status=" . rawurlencode($status));
+    redirect($filterUrl);
 }
 
 try {
@@ -35,9 +59,11 @@ include_once(__DIR__ . "/../templates/header.php");
 <main class="content">
     <nav class="row" aria-label="Facturen filter">
         <a class="<?= e($status === null ? "btn btn-primary" : "btn btn-secondary") ?>"
-           href="<?= e(url("/admin/facturen.php")) ?>">Alle facturen</a>
+           href="<?= e(url("/admin/facturen.php")) ?>">Alle</a>
         <a class="<?= e($status === "openstaand" ? "btn btn-primary" : "btn btn-secondary") ?>"
            href="<?= e(url("/admin/facturen.php?status=openstaand")) ?>">Openstaand</a>
+        <a class="<?= e($status === "betaald" ? "btn btn-primary" : "btn btn-secondary") ?>"
+           href="<?= e(url("/admin/facturen.php?status=betaald")) ?>">Betaald</a>
     </nav>
 
     <?php if ($invoices === []): ?>
@@ -56,6 +82,14 @@ include_once(__DIR__ . "/../templates/header.php");
                 <p><?= e($invoice["customer_name"]) ?></p>
                 <p class="small muted"><?= e(ucfirst($invoice["type"])) ?> · <?= e(fmt_date($invoice["invoice_date"])) ?></p>
                 <p><strong><?= e(euro((float) $invoice["amount_incl"])) ?></strong></p>
+                <?php if ((int) $invoice["paid"] !== 1): ?>
+                    <form method="post" action="<?= e(url("/admin/facturen.php" . ($status === null ? "" : "?status=" . rawurlencode($status)))) ?>">
+                        <?= Csrf::field() ?>
+                        <input type="hidden" name="action" value="mark_paid">
+                        <input type="hidden" name="invoice_id" value="<?= e((string) $invoice["id"]) ?>">
+                        <button class="btn btn-primary" type="submit">Markeer als betaald</button>
+                    </form>
+                <?php endif; ?>
             </article>
         <?php endforeach; ?>
     <?php endif; ?>

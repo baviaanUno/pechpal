@@ -92,6 +92,20 @@ class Customer implements iPerson, iSaveable
         return array_map([self::class, "fromRow"], $stmt->fetchAll());
     }
 
+    /** Gemiddeld aantal niet-geannuleerde oproepen per geregistreerde klant */
+    public static function getAverageCallsPerCustomer(): float
+    {
+        $stmt = Db::getConnection()->prepare(
+            "SELECT COALESCE(COUNT(calls.id) / NULLIF(COUNT(DISTINCT customers.id), 0), 0)
+             FROM customers
+             LEFT JOIN vehicles ON vehicles.customer_id = customers.id
+             LEFT JOIN subscriptions ON subscriptions.vehicle_id = vehicles.id
+             LEFT JOIN calls ON calls.subscription_id = subscriptions.id AND calls.status <> 'geannuleerd'"
+        );
+        $stmt->execute();
+        return (float)$stmt->fetchColumn();
+    }
+
     /**
      * Overzicht voor de admin: elke klant met e-mailadres en aantal oproepen.
      * Met $search filter je op naam of e-mailadres. Leeg = alle klanten.

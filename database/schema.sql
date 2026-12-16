@@ -38,6 +38,7 @@ CREATE TABLE mechanics (
   firstname VARCHAR(100) NOT NULL,
   lastname VARCHAR(100) NOT NULL,
   status ENUM('beschikbaar','bezig','offline') NOT NULL DEFAULT 'offline',
+  active TINYINT(1) NOT NULL DEFAULT 1,
   picture VARCHAR(255) NULL,
   lat DECIMAL(9,6) NULL,
   lng DECIMAL(9,6) NULL,

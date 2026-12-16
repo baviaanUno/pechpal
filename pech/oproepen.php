@@ -26,6 +26,7 @@ include_once(__DIR__ . "/../templates/header.php");
     <div class="stack" id="calls-list"
          data-api="<?= e(url("/api/open_calls.php")) ?>"
          data-accept="<?= e(url("/api/accept_call.php")) ?>"
+         data-details="<?= e(url("/pech/oproep.php")) ?>"
          data-csrf="<?= e(Csrf::token()) ?>"
          data-login="<?= e(url("/index.php")) ?>"></div>
 </main>

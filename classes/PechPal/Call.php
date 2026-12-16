@@ -36,9 +36,12 @@ class Call implements iSaveable
     protected ?int $mechanicId = null;       // null zolang niemand de oproep aannam
     protected ?string $timeAccepted = null;
 
-    // Extra info, enkel gevuld als de oproep uit de database komt (allForCustomer)
+    // Extra info, enkel gevuld als de oproep uit de database komt
     protected string $licensePlate = "";
     protected string $vehicleName = "";       // bv. "Volkswagen Golf"
+    protected string $vehicleFuel = "";
+    protected string $vehicleType = "";
+    protected string $customerName = "";
     protected ?string $mechanicName = null;   // null zolang niemand de oproep aannam
 
     public function getId(): ?int
@@ -66,6 +69,11 @@ class Call implements iSaveable
     public function isOpen(): bool
     {
         return in_array($this->status, self::OPEN_STATUSES, true);
+    }
+
+    public function isOwnedBy(int $pechverhelperId): bool
+    {
+        return $this->mechanicId === $pechverhelperId;
     }
 
     public function isExtra(): bool
@@ -99,6 +107,21 @@ class Call implements iSaveable
     public function getVehicleName(): string
     {
         return $this->vehicleName;
+    }
+
+    public function getVehicleFuelLabel(): string
+    {
+        return Vehicle::FUELS[$this->vehicleFuel] ?? $this->vehicleFuel;
+    }
+
+    public function getVehicleTypeLabel(): string
+    {
+        return Vehicle::TYPES[$this->vehicleType] ?? $this->vehicleType;
+    }
+
+    public function getCustomerName(): string
+    {
+        return $this->customerName;
     }
 
     public function getMechanicName(): ?string
@@ -232,6 +255,9 @@ class Call implements iSaveable
             if ($pechverhelper === null) {
                 throw new \Exception("Pechverhelper niet gevonden.");
             }
+            if (!$pechverhelper->isActive()) {
+                throw CallException::mechanicInactive();
+            }
             if ($pechverhelper->hasActiveCall()) {
                 throw CallException::mechanicBusy();
             }
@@ -277,10 +303,12 @@ class Call implements iSaveable
         return $row ? self::fromRow($row) : null;
     }
 
-    /** Een oproep zoeken, maar enkel als ze door deze pechverhelper werd aangenomen (anders null) */
+    /** Een oproep zoeken die van deze pechverhelper is of nog door niemand werd aangenomen */
     public static function findForPechverhelper(int $id, int $pechverhelperId): ?Call
     {
-        $stmt = Db::getConnection()->prepare(self::selectSql() . " WHERE c.id = :id AND c.mechanic_id = :mechanic_id");
+        $stmt = Db::getConnection()->prepare(self::selectSql() . "
+             WHERE c.id = :id
+               AND (c.mechanic_id = :mechanic_id OR (c.mechanic_id IS NULL AND c.status = 'open'))");
         $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
         $stmt->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
         $stmt->execute();
@@ -339,14 +367,81 @@ class Call implements iSaveable
         return array_map([self::class, "fromRow"], $stmt->fetchAll());
     }
 
+    /** @return Call[] lopende oproepen van één pechverhelper, nieuwste aangenomen oproep eerst */
+    public static function activeForMechanic(int $mechanicId): array
+    {
+        $stmt = Db::getConnection()->prepare(self::selectSql() . "
+             WHERE c.mechanic_id = :mechanic_id
+               AND c.status IN ('aangenomen', 'onderweg')
+             ORDER BY c.time_accepted DESC, c.id DESC");
+        $stmt->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
+        $stmt->execute();
+        return array_map([self::class, "fromRow"], $stmt->fetchAll());
+    }
+
+    /** Het aantal oproepen dat is afgehandeld */
+    public static function getAllDone(): int
+    {
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM calls WHERE status = :status");
+        $stmt->bindValue(":status", "afgesloten");
+        $stmt->execute();
+        return (int)$stmt->fetchColumn();
+    }
+
+    /**
+     * De helpers met de laagste en hoogste verhouding teruggegeven oproepen.
+     * @return array{best: ?array, worst: ?array}
+     */
+    public static function getBestAndWorstMechanics(): array
+    {
+        $stmt = Db::getConnection()->prepare("
+            SELECT m.id, m.firstname, m.lastname,
+                   COALESCE(accepted.call_count, 0) AS accepted_calls,
+                   COALESCE(returned.call_count, 0) AS returned_calls,
+                   COALESCE(accepted.call_count, 0) - COALESCE(returned.call_count, 0) AS rate
+            FROM mechanics m
+            LEFT JOIN (
+                SELECT mechanic_id, COUNT(*) AS call_count
+                FROM calls
+                WHERE mechanic_id IS NOT NULL
+                GROUP BY mechanic_id
+            ) accepted ON accepted.mechanic_id = m.id
+            LEFT JOIN (
+                SELECT mechanic_id, COUNT(DISTINCT call_id) AS call_count
+                FROM call_returns
+                GROUP BY mechanic_id
+            ) returned ON returned.mechanic_id = m.id
+            ORDER BY rate DESC
+        ");
+        $stmt->execute();
+        $mechanics = array_map(static function (array $row): array {
+            $row["accepted_calls"] = (int)$row["accepted_calls"];
+            $row["returned_calls"] = (int)$row["returned_calls"];
+            $row["rate"] = (int)$row["rate"];
+            return $row;
+        }, $stmt->fetchAll());
+
+        
+        if (count($mechanics) < 2) {
+            return ["best" => null, "worst" => null];
+        }
+
+        return [
+            "best" => $mechanics[0],
+            "worst" => $mechanics[count($mechanics) - 1],
+        ];
+    }
+
     /** Oproep + nummerplaat en naam van het voertuig + naam van de pechverhelper (als die er al is) */
     protected static function selectSql(): string
     {
-        return "SELECT c.*, v.license_plate, v.brand, v.model,
+        return "SELECT c.*, v.license_plate, v.brand, v.model, v.fuel, v.type,
+                       customer.firstname AS customer_firstname, customer.lastname AS customer_lastname,
                        m.firstname AS mechanic_firstname, m.lastname AS mechanic_lastname
                 FROM calls c
                 JOIN subscriptions s ON s.id = c.subscription_id
                 JOIN vehicles v ON v.id = s.vehicle_id
+                JOIN customers customer ON customer.id = v.customer_id
                 LEFT JOIN mechanics m ON m.id = c.mechanic_id";
     }
 
@@ -369,6 +464,9 @@ class Call implements iSaveable
         $call->timeAccepted = $row["time_accepted"];
         $call->licensePlate = $row["license_plate"];
         $call->vehicleName = $row["brand"] . " " . $row["model"];
+        $call->vehicleFuel = $row["fuel"];
+        $call->vehicleType = $row["type"];
+        $call->customerName = $row["customer_firstname"] . " " . $row["customer_lastname"];
         $call->mechanicName = $row["mechanic_firstname"] !== null
             ? $row["mechanic_firstname"] . " " . $row["mechanic_lastname"]
             : null;
