@@ -165,7 +165,7 @@ include_once(__DIR__ . "/../templates/header.php");
                 <path d="m9 18 6-6-6-6"/>
             </svg>
         </a>
-        <div class="profile-info-row">
+        <a class="profile-info-row" href="<?= e(url("/klant/facturen.php")) ?>">
             <span class="profile-info-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5m-9 4h4m-4 4h6"/>
@@ -178,7 +178,10 @@ include_once(__DIR__ . "/../templates/header.php");
             <?php if ($unpaidInvoiceCount > 0): ?>
                 <span class="badge badge-openstaand">Openstaand</span>
             <?php endif; ?>
-        </div>
+            <svg class="profile-info-chevron" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m9 18 6-6-6-6"/>
+            </svg>
+        </a>
         <a class="profile-info-row" href="<?= e(url("/klant/voertuigen.php")) ?>">
             <span class="profile-info-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"

@@ -28,6 +28,16 @@ class Invoice implements iSaveable
         return $this->id;
     }
 
+    public function getSubscriptionId(): ?int
+    {
+        return $this->subscriptionId;
+    }
+
+    public function getInvoiceDate(): string
+    {
+        return $this->invoiceDate;
+    }
+
     public function setCustomerId(int $customerId): self
     {
         if ($customerId <= 0) {
@@ -118,6 +128,39 @@ class Invoice implements iSaveable
         return $this;
     }
 
+    public function payForCustomer(int $customerId): void
+    {
+        if ($customerId <= 0 || $this->id === null || $this->customerId !== $customerId) {
+            throw new \Exception("Deze factuur bestaat niet of is niet van jou.");
+        }
+        if ($this->paid) {
+            throw new \Exception("Deze factuur is al betaald.");
+        }
+        if (!in_array($this->type, self::TYPES, true)) {
+            throw new \Exception("Onbekend factuurtype.");
+        }
+        $subscriptionId = 0;
+        if ($this->type === "lidmaatschap") {
+            if ($this->subscriptionId === null) {
+                throw new \Exception("Deze lidmaatschapsfactuur heeft geen aanvraag.");
+            }
+            $subscriptionId = $this->subscriptionId;
+        }
+
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            if ($this->type === "lidmaatschap") {
+                Subscription::activateRequestedForCustomer($subscriptionId, $customerId);
+            }
+            $this->markPaid()->save();
+            $conn->commit();
+        } catch (\Throwable $e) {
+            $conn->rollBack();
+            throw $e;
+        }
+    }
+
     public static function countUnpaidForCustomer(int $customerId): int
     {
         if ($customerId <= 0) {
@@ -131,6 +174,66 @@ class Invoice implements iSaveable
         $stmt->bindValue(":paid", 0, \PDO::PARAM_INT);
         $stmt->execute();
         return (int)$stmt->fetchColumn();
+    }
+
+    public static function hasUnpaidMembershipForVehicle(int $customerId, int $vehicleId): bool
+    {
+        if ($customerId <= 0 || $vehicleId <= 0) {
+            throw new \Exception("Ongeldige klant of voertuig.");
+        }
+
+        $stmt = Db::getConnection()->prepare(
+            "SELECT COUNT(*)
+             FROM invoices i
+             JOIN subscriptions s ON s.id = i.subscription_id
+             JOIN vehicles v ON v.id = s.vehicle_id
+             WHERE i.customer_id = :invoice_customer_id
+               AND v.customer_id = :vehicle_customer_id
+               AND v.id = :vehicle_id
+               AND i.type = :type
+               AND i.paid = :paid"
+        );
+        $stmt->bindValue(":invoice_customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->bindValue(":vehicle_customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->bindValue(":vehicle_id", $vehicleId, \PDO::PARAM_INT);
+        $stmt->bindValue(":type", "lidmaatschap");
+        $stmt->bindValue(":paid", 0, \PDO::PARAM_INT);
+        $stmt->execute();
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
+    /** @return Invoice[] de openstaande facturen van één klant */
+    public static function allUnpaidForCustomer(int $customerId): array
+    {
+        if ($customerId <= 0) {
+            throw new \Exception("Ongeldige klant.");
+        }
+
+        $stmt = Db::getConnection()->prepare(
+            "SELECT * FROM invoices
+             WHERE customer_id = :customer_id AND paid = :paid
+             ORDER BY invoice_date DESC, id DESC"
+        );
+        $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->bindValue(":paid", 0, \PDO::PARAM_INT);
+        $stmt->execute();
+        return array_map([self::class, "fromRow"], $stmt->fetchAll());
+    }
+
+    public static function findForCustomer(int $id, int $customerId): ?Invoice
+    {
+        if ($id <= 0 || $customerId <= 0) {
+            throw new \Exception("Ongeldige factuur of klant.");
+        }
+
+        $stmt = Db::getConnection()->prepare(
+            "SELECT * FROM invoices WHERE id = :id AND customer_id = :customer_id"
+        );
+        $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
+        $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
     }
 
     public static function countUnpaid(): int
@@ -200,5 +303,21 @@ class Invoice implements iSaveable
             $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
             $stmt->execute();
         }
+    }
+
+    protected static function fromRow(array $row): Invoice
+    {
+        $invoice = new Invoice();
+        $invoice->id = (int)$row["id"];
+        $invoice->customerId = (int)$row["customer_id"];
+        $invoice->subscriptionId = $row["subscription_id"] !== null ? (int)$row["subscription_id"] : null;
+        $invoice->callId = $row["call_id"] !== null ? (int)$row["call_id"] : null;
+        $invoice->type = $row["type"];
+        $invoice->amountExcl = (float)$row["amount_excl"];
+        $invoice->vatPct = (float)$row["vat_pct"];
+        $invoice->invoiceDate = $row["invoice_date"];
+        $invoice->paid = (bool)$row["paid"];
+        $invoice->paidDate = $row["paid_date"];
+        return $invoice;
     }
 }
