@@ -17,6 +17,8 @@ class Pechverhelper implements iPerson, iSaveable
     protected int $accountId = 0;
     protected string $status = "offline";
     protected bool $active = true;
+    protected ?string $email = null;
+    protected ?string $picture = null;
 
     public function getId(): ?int
     {
@@ -40,6 +42,16 @@ class Pechverhelper implements iPerson, iSaveable
     public function getStatus(): string
     {
         return $this->status;
+    }
+
+    public function getEmail(): ?string
+    {
+        return $this->email;
+    }
+
+    public function getPicture(): ?string
+    {
+        return $this->picture;
     }
 
     public function isActive(): bool
@@ -106,10 +118,31 @@ class Pechverhelper implements iPerson, iSaveable
         return $stmt->fetchColumn() > 0;
     }
 
+    /** Het aantal oproepen dat deze pechverhelper heeft afgesloten */
+    public function completedCallsCount(): int
+    {
+        if ($this->id === null) {
+            throw new \DomainException("Deze pechverhelper is niet opgeslagen.");
+        }
+
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM calls
+                                              WHERE mechanic_id = :mechanic_id AND status = 'afgesloten'");
+        $stmt->bindValue(":mechanic_id", $this->id, \PDO::PARAM_INT);
+        $stmt->execute();
+        return (int)$stmt->fetchColumn();
+    }
+
     /** De pechverhelper bij het ingelogde account (null als dat account geen pechverhelper is) */
     public static function findByAccountId(int $accountId): ?Pechverhelper
     {
-        $stmt = Db::getConnection()->prepare("SELECT * FROM mechanics WHERE account_id = :account_id");
+        $stmt = Db::getConnection()->prepare("SELECT mechanics.id, mechanics.account_id, mechanics.firstname,
+                                                     mechanics.lastname, mechanics.status, mechanics.picture,
+                                                     accounts.email
+                                              FROM mechanics
+                                              INNER JOIN accounts
+                                                  ON accounts.id = mechanics.account_id
+                                                 AND accounts.role = 'pechverhelper'
+                                              WHERE mechanics.account_id = :account_id");
         $stmt->bindValue(":account_id", $accountId, \PDO::PARAM_INT);
         $stmt->execute();
         $row = $stmt->fetch();
@@ -241,7 +274,8 @@ class Pechverhelper implements iPerson, iSaveable
         $pechverhelper->firstname = $row["firstname"];
         $pechverhelper->lastname = $row["lastname"];
         $pechverhelper->status = $row["status"];
-        //$pechverhelper->active = (bool)$row["active"];
+        $pechverhelper->email = $row["email"] ?? null;
+        $pechverhelper->picture = $row["picture"] ?? null;
         return $pechverhelper;
     }
 }
