@@ -61,7 +61,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         }
     }
     if (!$errors && $placed) {
-        Flash::set("Je oproep is verstuurd. Een pechverhelper komt zo snel mogelijk.");
+        if ($call->isExtra()) {
+            Flash::set(
+                "Je extra oproep is verstuurd. Er staat een supplementfactuur open. Je kunt deze bekijken en betalen via Facturen in je profiel.",
+                "warning"
+            );
+        } else {
+            Flash::set("Je oproep is verstuurd. Een pechverhelper komt zo snel mogelijk.");
+        }
         redirect("/klant/oproepen.php"); // later: naar de pagina om je oproep live te volgen (K08)
     }
 }
