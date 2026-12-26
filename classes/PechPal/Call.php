@@ -422,6 +422,75 @@ class Call implements iSaveable
         }
     }
 
+    /**
+     * Sluit een lopende oproep af en bewaart de bewijsbestanden.
+     *
+     * De afsluiting, de status van de pechverhelper en het sluitbewijs worden
+     * samen opgeslagen, zodat een fout geen gedeeltelijk afgesloten oproep geeft.
+     */
+    public function close(int $pechverhelperId, string $picture, string $signature): void
+    {
+        if ($this->id === null) {
+            throw new \DomainException("Deze oproep kan niet meer worden afgesloten.");
+        }
+        if (!Upload::isValidFilename($picture) || !Upload::isValidFilename($signature)) {
+            throw new \InvalidArgumentException("Voeg een geldige foto en handtekening toe.");
+        }
+
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            $pechverhelper = Pechverhelper::findByIdForUpdate($pechverhelperId);
+            if ($pechverhelper === null) {
+                throw new \DomainException("Je pechverhelperprofiel kon niet worden gevonden.");
+            }
+
+            $lock = $conn->prepare("SELECT id FROM calls
+                                    WHERE id = :id
+                                      AND mechanic_id = :mechanic_id
+                                      AND status IN ('aangenomen', 'onderweg')
+                                    FOR UPDATE");
+            $lock->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $lock->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $lock->execute();
+            if (!$lock->fetch()) {
+                throw new \DomainException("Deze oproep is niet meer van jou of kan niet meer worden afgesloten.");
+            }
+
+            $now = date("Y-m-d H:i:s");
+            $closure = $conn->prepare("INSERT INTO call_closures (call_id, picture, signature, closed_at)
+                                       VALUES (:call_id, :picture, :signature, :closed_at)");
+            $closure->bindValue(":call_id", $this->id, \PDO::PARAM_INT);
+            $closure->bindValue(":picture", $picture);
+            $closure->bindValue(":signature", $signature);
+            $closure->bindValue(":closed_at", $now);
+            $closure->execute();
+
+            $update = $conn->prepare("UPDATE calls
+                                      SET status = 'afgesloten', time_closed = :time_closed
+                                      WHERE id = :id
+                                        AND mechanic_id = :mechanic_id
+                                        AND status IN ('aangenomen', 'onderweg')");
+            $update->bindValue(":time_closed", $now);
+            $update->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $update->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $update->execute();
+            if ($update->rowCount() !== 1) {
+                throw new \DomainException("Deze oproep kan niet meer worden afgesloten.");
+            }
+
+            $pechverhelper->setStatus("beschikbaar")->save();
+            $conn->commit();
+
+            $this->status = "afgesloten";
+        } catch (\Throwable $e) {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
+            throw $e;
+        }
+    }
+
     /** Eén oproep zoeken, ongeacht de status (null als ze niet bestaat) */
     public static function findById(int $id): ?Call
     {

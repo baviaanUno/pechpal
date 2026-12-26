@@ -75,9 +75,24 @@ include_once(__DIR__ . "/../templates/header.php");
             <button class="btn btn-primary" type="button" disabled>Aannemen</button>
             <p class="small muted">Acties worden later beschikbaar.</p>
         </section>
-    <?php elseif ($isOwnedByPechverhelper && $call->isOpen()): ?>
+    <?php elseif ($isOwnedByPechverhelper && in_array($call->getStatus(), ["aangenomen", "onderweg"], true)): ?>
         <section class="stack-sm">
-            <button class="btn btn-primary" type="button" disabled>Afsluiten</button>
+            <form class="stack-sm" method="post" enctype="multipart/form-data"
+                  action="<?= e(url("/pech/oproep-afsluiten.php?id=" . (string)$call->getId())) ?>"
+                  onsubmit="return confirm('Weet je zeker dat je deze oproep wilt afsluiten?');">
+                <?= Csrf::field() ?>
+                <label class="field" for="closure-picture">
+                    Foto van de herstelling
+                    <input class="input" id="closure-picture" type="file" name="picture"
+                           accept="image/jpeg,image/png,image/webp" required>
+                </label>
+                <label class="field" for="closure-signature">
+                    Handtekening
+                    <input class="input" id="closure-signature" type="file" name="signature"
+                           accept="image/jpeg,image/png,image/webp" required>
+                </label>
+                <button class="btn btn-primary" type="submit">Afsluiten</button>
+            </form>
             <form class="stack-sm" method="post"
                   action="<?= e(url("/pech/oproep-annuleren.php?id=" . (string)$call->getId())) ?>"
                   onsubmit="return confirm('Weet je zeker dat je deze oproep wilt annuleren en teruggeven aan de open oproepen?');">
