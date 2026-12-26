@@ -82,22 +82,25 @@ include_once(__DIR__ . "/../templates/header.php");
     </form>
 
     <?php if ($tab === "klanten"): ?>
-        <h2>Klanten (<?= e((string) $totalCustomers) ?>)</h2>
-        <?php if (!$customers): ?>
-            <div class="card center">
-                <p class="small muted">Geen klanten gevonden.</p>
-            </div>
-        <?php endif; ?>
-
-        <?php foreach ($customers as $customer): ?>
-            <article class="card between">
-                <div>
-                    <h3><?= e($customer["firstname"] . " " . $customer["lastname"]) ?></h3>
-                    <p class="small muted"><?= e($customer["email"]) ?></p>
+        <section data-customer-calls-url="<?= e(url("/api/admin_customer_calls.php")) ?>">
+            <h2>Klanten (<?= e((string) $totalCustomers) ?>)</h2>
+            <?php if (!$customers): ?>
+                <div class="card center">
+                    <p class="small muted">Geen klanten gevonden.</p>
                 </div>
-                <span class="small muted">Oproepen: <?= e((string) $customer["call_count"]) ?></span>
-            </article>
-        <?php endforeach; ?>
+            <?php endif; ?>
+
+            <?php foreach ($customers as $customer): ?>
+                <article class="card between" data-customer-id="<?= e((string) $customer["id"]) ?>">
+                    <div>
+                        <h3><?= e($customer["firstname"] . " " . $customer["lastname"]) ?></h3>
+                        <p class="small muted"><?= e($customer["email"]) ?></p>
+                    </div>
+                    <span class="small muted">Oproepen: <span data-call-count><?= e((string) $customer["call_count"]) ?></span></span>
+                </article>
+            <?php endforeach; ?>
+        </section>
+        <script src="<?= e(url("/assets/js/customer-calls.js")) ?>"></script>
     <?php else: ?>
         <h2>Pechverhelpers (<?= e((string) count($pechverhelpers)) ?>)</h2>
         <?php if (!$pechverhelpers): ?>
