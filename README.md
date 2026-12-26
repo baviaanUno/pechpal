@@ -47,6 +47,9 @@ Elke push naar `main` wordt automatisch online gezet.
    ```
 3. Bij de eerste start maakt `database/install.php` de tabellen en de demo-data aan.
    Daarna verandert het script niets meer, zodat de online data bewaard blijft.
+4. **Let op:** foto's en handtekeningen van afgesloten oproepen staan in de map `uploads/` van de container.
+   Railway maakt bij elke deploy een nieuwe container, dus die bestanden verdwijnen dan (de database blijft wel).
+   Wil je ze bewaren, koppel dan een Railway **Volume** aan `/var/www/html/uploads`.
 
 
 ## Demo-accounts

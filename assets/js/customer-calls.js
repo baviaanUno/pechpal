@@ -11,6 +11,10 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     async function updateCustomerCalls() {
+        // Tabblad niet zichtbaar: niets ophalen, dat spaart de server (zoals in open-oproepen.js)
+        if (document.hidden) {
+            return;
+        }
         try {
             const response = await fetch(apiUrl, { headers: { "Accept": "application/json" } });
             const data = await response.json();
@@ -36,4 +40,11 @@ document.addEventListener("DOMContentLoaded", () => {
 
     updateCustomerCalls();
     setInterval(updateCustomerCalls, 5000);
+
+    // Terug naar dit tabblad: meteen bijwerken in plaats van tot 5 seconden te wachten
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+            updateCustomerCalls();
+        }
+    });
 });

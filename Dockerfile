@@ -22,6 +22,10 @@ COPY . /var/www/html/
 WORKDIR /var/www/html
 RUN COMPOSER_ALLOW_SUPERUSER=1 composer dump-autoload --optimize --no-interaction
 
+# Map voor foto's en handtekeningen bij het afsluiten (issue #38).
+# Apache draait als www-data: zonder chown mag PHP hier niets in opslaan.
+RUN mkdir -p uploads && chown www-data:www-data uploads
+
 # Startscript: luistert op de poort die Railway kiest ($PORT)
 COPY docker/start.sh /usr/local/bin/start-pechpal
 RUN chmod +x /usr/local/bin/start-pechpal

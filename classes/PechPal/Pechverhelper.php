@@ -136,7 +136,7 @@ class Pechverhelper implements iPerson, iSaveable
     public static function findByAccountId(int $accountId): ?Pechverhelper
     {
         $stmt = Db::getConnection()->prepare("SELECT mechanics.id, mechanics.account_id, mechanics.firstname,
-                                                     mechanics.lastname, mechanics.status, mechanics.picture,
+                                                     mechanics.lastname, mechanics.status, mechanics.active, mechanics.picture,
                                                      accounts.email
                                               FROM mechanics
                                               INNER JOIN accounts
@@ -274,6 +274,7 @@ class Pechverhelper implements iPerson, iSaveable
         $pechverhelper->firstname = $row["firstname"];
         $pechverhelper->lastname = $row["lastname"];
         $pechverhelper->status = $row["status"];
+        $pechverhelper->active = (bool)$row["active"];
         $pechverhelper->email = $row["email"] ?? null;
         $pechverhelper->picture = $row["picture"] ?? null;
         return $pechverhelper;
