@@ -46,7 +46,7 @@ $cleanupUploads = static function () use (&$uploadedFiles): void {
 
 try {
     $uploadedFiles["picture"] = Upload::save($_FILES["picture"] ?? null);
-    $uploadedFiles["signature"] = Upload::save($_FILES["signature"] ?? null);
+    $uploadedFiles["signature"] = Upload::saveSignatureDataUrl(post("signature"));
     $call->close($pechverhelperId, $uploadedFiles["picture"], $uploadedFiles["signature"]);
 } catch (\InvalidArgumentException | \DomainException $e) {
     $cleanupUploads();
