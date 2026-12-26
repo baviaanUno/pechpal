@@ -4,6 +4,7 @@ include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
 use PechPal\Call;
+use PechPal\Csrf;
 use PechPal\Pechverhelper;
 
 Auth::requireRole("pechverhelper");
@@ -77,8 +78,18 @@ include_once(__DIR__ . "/../templates/header.php");
     <?php elseif ($isOwnedByPechverhelper && $call->isOpen()): ?>
         <section class="stack-sm">
             <button class="btn btn-primary" type="button" disabled>Afsluiten</button>
-            <button class="btn btn-danger" type="button" disabled>Annuleren</button>
-            <p class="small muted">Acties worden later beschikbaar.</p>
+            <form class="stack-sm" method="post"
+                  action="<?= e(url("/pech/oproep-annuleren.php?id=" . (string)$call->getId())) ?>"
+                  onsubmit="return confirm('Weet je zeker dat je deze oproep wilt annuleren en teruggeven aan de open oproepen?');">
+                <?= Csrf::field() ?>
+                <label class="field" for="return-reason">
+                    Reden voor annuleren
+                    <textarea class="input" id="return-reason" name="reason" rows="4"
+                              maxlength="500" required></textarea>
+                </label>
+                <button class="btn btn-danger" type="submit">Annuleren</button>
+            </form>
+            <p class="small muted">Afsluiten is later beschikbaar.</p>
         </section>
     <?php endif; ?>
 </main>

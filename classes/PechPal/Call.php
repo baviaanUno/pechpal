@@ -21,6 +21,7 @@ class Call implements iSaveable
     const MIN_DESCRIPTION_LENGTH = 10;
     const MAX_DESCRIPTION_LENGTH = 1000;
     const MAX_ADDRESS_LENGTH = 255;
+    const MAX_RETURN_REASON_LENGTH = 500;
 
     protected ?int $id = null;
     protected int $subscriptionId = 0;
@@ -35,6 +36,7 @@ class Call implements iSaveable
     protected string $timeRequest = "";
     protected ?int $mechanicId = null;       // null zolang niemand de oproep aannam
     protected ?string $timeAccepted = null;
+    protected ?string $returnReason = null;
 
     // Extra info, enkel gevuld als de oproep uit de database komt
     protected string $licensePlate = "";
@@ -74,6 +76,20 @@ class Call implements iSaveable
     public function isOwnedBy(int $pechverhelperId): bool
     {
         return $this->mechanicId === $pechverhelperId;
+    }
+
+    /** De verplichte reden waarom de pechverhelper de oproep teruggeeft */
+    public function setReturnReason(string $reason): self
+    {
+        if (mb_strlen($reason) > self::MAX_RETURN_REASON_LENGTH) {
+            throw new \InvalidArgumentException("De reden mag maximaal " . self::MAX_RETURN_REASON_LENGTH . " tekens hebben.");
+        }
+        $reason = trim($reason);
+        if ($reason === "") {
+            throw new \InvalidArgumentException("Vul een reden in om de oproep te annuleren.");
+        }
+        $this->returnReason = $reason;
+        return $this;
     }
 
     public function isExtra(): bool
@@ -332,6 +348,72 @@ class Call implements iSaveable
             $this->status = "aangenomen";
             $this->timeAccepted = $now;
             return true;
+        } catch (\Throwable $e) {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
+     * Geeft een lopende oproep terug aan de open lijst.
+     *
+     * Alles zit in één transactie: de reden wordt bewaard, de oproep wordt open
+     * en de pechverhelper beschikbaar, of geen van die wijzigingen wordt gedaan.
+     */
+    public function release(int $pechverhelperId, string $reason): void
+    {
+        if ($this->id === null) {
+            throw new \DomainException("Deze oproep kan niet meer geannuleerd worden.");
+        }
+        $this->setReturnReason($reason);
+
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            $pechverhelper = Pechverhelper::findByIdForUpdate($pechverhelperId);
+            if ($pechverhelper === null) {
+                throw new \DomainException("Je pechverhelperprofiel kon niet worden gevonden.");
+            }
+
+            $lock = $conn->prepare("SELECT id FROM calls
+                                    WHERE id = :id
+                                      AND mechanic_id = :mechanic_id
+                                      AND status IN ('aangenomen', 'onderweg')
+                                    FOR UPDATE");
+            $lock->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $lock->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $lock->execute();
+            if (!$lock->fetch()) {
+                throw new \DomainException("Deze oproep is niet meer van jou of kan niet meer geannuleerd worden.");
+            }
+
+            $return = $conn->prepare("INSERT INTO call_returns (call_id, mechanic_id, reason)
+                                      VALUES (:call_id, :mechanic_id, :reason)");
+            $return->bindValue(":call_id", $this->id, \PDO::PARAM_INT);
+            $return->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $return->bindValue(":reason", $this->returnReason);
+            $return->execute();
+
+            $update = $conn->prepare("UPDATE calls
+                                      SET mechanic_id = NULL, status = 'open', time_accepted = NULL
+                                      WHERE id = :id
+                                        AND mechanic_id = :mechanic_id
+                                        AND status IN ('aangenomen', 'onderweg')");
+            $update->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $update->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $update->execute();
+            if ($update->rowCount() !== 1) {
+                throw new \DomainException("Deze oproep kan niet meer geannuleerd worden.");
+            }
+
+            $pechverhelper->setStatus("beschikbaar")->save();
+            $conn->commit();
+
+            $this->mechanicId = null;
+            $this->status = "open";
+            $this->timeAccepted = null;
         } catch (\Throwable $e) {
             if ($conn->inTransaction()) {
                 $conn->rollBack();
