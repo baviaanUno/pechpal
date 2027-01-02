@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", () => {
     const pollingMessage = document.querySelector("#polling-message");
     const cancelledText = document.querySelector("#call-cancelled");
     const timeline = page.querySelector(".timeline");
+    let cancelForm = document.querySelector("#cancel-call-form"); // bestaat enkel zolang de oproep open is
     const steps = [...page.querySelectorAll(".timeline-step")]; // in volgorde: open, aangenomen, onderweg, afgesloten
     const INTERVAL = 5000; // 5 seconden
 
@@ -59,6 +60,12 @@ document.addEventListener("DOMContentLoaded", () => {
         badge.textContent = call.status_label;
         badge.className = "badge badge-" + call.status;
         mechanic.textContent = call.mechanic ?? "Nog niet toegewezen";
+
+        // Niet meer open (aangenomen, geannuleerd ...): annuleren kan niet meer, dus de knop weg
+        if (cancelForm && call.status !== "open") {
+            cancelForm.remove(); // remove() en niet hidden: .stack-sm zet display: flex, en dat wint van hidden
+            cancelForm = null;
+        }
 
         if (call.status === "geannuleerd") {
             timeline.hidden = true;

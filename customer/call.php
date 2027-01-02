@@ -4,6 +4,7 @@ include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
 use PechPal\Call;
+use PechPal\Csrf;
 
 Auth::requireRole("klant");
 
@@ -96,6 +97,17 @@ include_once(__DIR__ . "/../templates/header.php");
             <strong><?= escape_html(format_datetime($call->getTimeRequested())) ?></strong>
         </div>
     </section>
+
+    <?php if ($call->getStatus() === "open"): ?>
+        <!-- Enkel zolang niemand de oproep aannam. follow-call.js haalt dit formulier weg zodra de status verandert. -->
+        <form class="stack-sm" id="cancel-call-form" method="post"
+              action="<?= escape_html(url("/customer/cancel-call.php?id=" . (string)$call->getId())) ?>"
+              onsubmit="return confirm('Weet je zeker dat je deze oproep wilt annuleren?');">
+            <?= Csrf::field() ?>
+            <button class="btn btn-danger" type="submit">Oproep annuleren</button>
+            <p class="small muted">Dit kan zolang nog geen pechverhelper je oproep heeft aangenomen.</p>
+        </form>
+    <?php endif; ?>
 </main>
 <script src="<?= escape_html(url("/assets/js/follow-call.js")) ?>" defer></script>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>
