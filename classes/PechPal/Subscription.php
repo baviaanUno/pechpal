@@ -71,6 +71,21 @@ class Subscription
     }
 
     /**
+     * Wat de volgende oproep zou kosten als het een extra oproep is (4de of later), voor de waarschuwing (K07).
+     * @return array ["number" => 4, "price_excl" => 80.0, "price_incl" => 96.8]
+     */
+    public function getExtraCallQuote(): array
+    {
+        $tariff = Tariff::current();
+        $priceExcl = $tariff->getExtraCallPrice();
+        return [
+            "number" => $this->countCalls() + 1,
+            "price_excl" => $priceExcl,
+            "price_incl" => $tariff->withVat($priceExcl),
+        ];
+    }
+
+    /**
      * Prijs van een lidmaatschap voor dit voertuig.
      * Heeft de klant al een ANDER voertuig met een actief lidmaatschap, dan krijgt hij korting (15 %).
      * @return array ["discount_pct" => 15.0, "excl" => 170.0, "vat_pct" => 21.0, "incl" => 205.7]
