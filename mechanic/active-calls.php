@@ -11,7 +11,7 @@ Auth::requireRole("pechverhelper");
 $mechanic = Mechanic::findByAccountId(Auth::accountId());
 $mechanicId = $mechanic?->getId();
 if ($mechanicId === null) {
-    not_found("Je pechverhelperprofiel is niet gevonden.", "/pech/oproepen.php", "Mijn dossier");
+    not_found("Je pechverhelperprofiel is niet gevonden.", "/mechanic/open-calls.php", "Mijn dossier");
 }
 
 $calls = Call::allActiveForMechanic($mechanicId);
@@ -37,7 +37,7 @@ include_once(__DIR__ . "/../templates/header.php");
             $location ??= "Geen adres beschikbaar";
         ?>
             <a class="card stack-sm dossier-call"
-               href="<?= escape_html(url("/pech/oproep.php?id=" . (string)$call->getId())) ?>">
+               href="<?= escape_html(url("/mechanic/call.php?id=" . (string)$call->getId())) ?>">
                 <div class="between">
                     <h2>Oproep #<?= escape_html((string)$call->getId()) ?></h2>
                     <span class="badge badge-<?= escape_html($call->getStatus()) ?>"><?= escape_html($call->getStatusLabel()) ?></span>

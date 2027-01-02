@@ -35,7 +35,7 @@ try {
         throw CallException::alreadyTaken(); // accept() gaf false: een collega was sneller
     }
     Flash::set("Oproep aangenomen. Je status is nu 'bezig'.");
-    json(["ok" => true, "redirect" => url("/pech/oproep.php?id=" . $call->getId())]);
+    json(["ok" => true, "redirect" => url("/mechanic/call.php?id=" . $call->getId())]);
 } catch (CallException $e) {
     json(["ok" => false, "reason" => $e->getReason(), "message" => $e->getMessage()], 409);
 } catch (Throwable $e) {

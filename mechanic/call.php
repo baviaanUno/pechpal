@@ -17,7 +17,7 @@ $call = ($mechanicId !== null && $callId !== null)
     ? Call::findForMechanic($callId, $mechanicId)
     : null;
 if ($call === null) {
-    not_found("Deze oproep bestaat niet of is niet aan jou toegewezen.", "/pech/oproepen.php", "Oproepen");
+    not_found("Deze oproep bestaat niet of is niet aan jou toegewezen.", "/mechanic/open-calls.php", "Oproepen");
 }
 
 $location = $call->getAddress();
@@ -34,7 +34,7 @@ $active = "Oproepen";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= escape_html(url("/pech/oproepen.php")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/mechanic/open-calls.php")) ?>" aria-label="Terug">‹</a>
     <h1>Oproep #<?= escape_html((string)$call->getId()) ?></h1>
     <span class="badge badge-<?= escape_html($call->getStatus()) ?>"><?= escape_html($call->getStatusLabel()) ?></span>
 </header>
@@ -79,7 +79,7 @@ include_once(__DIR__ . "/../templates/header.php");
         <section class="stack-sm">
             <form class="stack-sm" method="post" enctype="multipart/form-data"
                   id="close-call-form"
-                  action="<?= escape_html(url("/pech/oproep-afsluiten.php?id=" . (string)$call->getId())) ?>">
+                  action="<?= escape_html(url("/mechanic/close-call.php?id=" . (string)$call->getId())) ?>">
                 <?= Csrf::field() ?>
                 <div class="field">
                     <label for="closure-picture">Foto van de herstelling</label>
@@ -108,7 +108,7 @@ include_once(__DIR__ . "/../templates/header.php");
                 <button class="btn btn-primary" type="submit">Afsluiten</button>
             </form>
             <form class="stack-sm" method="post"
-                  action="<?= escape_html(url("/pech/oproep-annuleren.php?id=" . (string)$call->getId())) ?>"
+                  action="<?= escape_html(url("/mechanic/return-call.php?id=" . (string)$call->getId())) ?>"
                   onsubmit="return confirm('Weet je zeker dat je deze oproep wilt annuleren en teruggeven aan de open oproepen?');">
                 <?= Csrf::field() ?>
                 <label class="field" for="return-reason">

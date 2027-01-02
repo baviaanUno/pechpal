@@ -22,9 +22,9 @@ $tabs = match (Auth::role() ?? '') {
         ['Profiel', 'user', '/customer/profile.php'],
     ],
     'pechverhelper' => [
-        ['Oproepen', 'list', '/pech/oproepen.php'],
-        ['Mijn dossier', 'wrench', '/pech/dossier.php'],
-        ['Profiel', 'user', '/pech/profiel.php'],
+        ['Oproepen', 'list', '/mechanic/open-calls.php'],
+        ['Mijn dossier', 'wrench', '/mechanic/active-calls.php'],
+        ['Profiel', 'user', '/mechanic/profile.php'],
     ],
     'medewerker', 'admin' => [
         ['Dashboard', 'chart', '/admin/dashboard.php'],

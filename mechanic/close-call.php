@@ -30,7 +30,7 @@ if (
     || !$call->isOwnedBy($mechanicId)
     || !in_array($call->getStatus(), ["aangenomen", "onderweg"], true)
 ) {
-    not_found("Deze oproep bestaat niet of is niet aan jou toegewezen.", "/pech/oproepen.php", "Oproepen");
+    not_found("Deze oproep bestaat niet of is niet aan jou toegewezen.", "/mechanic/open-calls.php", "Oproepen");
 }
 
 $uploadedFiles = [];
@@ -51,11 +51,11 @@ try {
 } catch (\InvalidArgumentException | \DomainException $e) {
     $cleanupUploads();
     Flash::set($e->getMessage(), "danger");
-    redirect("/pech/oproep.php?id=" . $callId);
+    redirect("/mechanic/call.php?id=" . $callId);
 } catch (\Throwable $e) {
     $cleanupUploads();
     throw $e;
 }
 
 Flash::set("De oproep is afgesloten. Je status is weer beschikbaar.");
-redirect("/pech/oproepen.php");
+redirect("/mechanic/open-calls.php");

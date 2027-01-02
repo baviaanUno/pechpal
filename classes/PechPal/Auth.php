@@ -8,7 +8,7 @@ class Auth
     /** Waar elke rol terechtkomt na het inloggen */
     const HOME_PER_ROLE = [
         "klant" => "/customer/home.php",
-        "pechverhelper" => "/pech/oproepen.php",
+        "pechverhelper" => "/mechanic/open-calls.php",
         "medewerker" => "/admin/dashboard.php",
         "admin" => "/admin/dashboard.php",
     ];

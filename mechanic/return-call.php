@@ -25,15 +25,15 @@ $call = ($callId !== null && $mechanicId !== null)
     : null;
 
 if ($call === null || !$call->isOwnedBy($mechanicId) || !$call->isOpen()) {
-    not_found("Deze oproep bestaat niet of is niet aan jou toegewezen.", "/pech/oproepen.php", "Oproepen");
+    not_found("Deze oproep bestaat niet of is niet aan jou toegewezen.", "/mechanic/open-calls.php", "Oproepen");
 }
 
 try {
     $call->returnToOpen($mechanicId, post("reason"));
 } catch (\InvalidArgumentException | \DomainException $e) {
     Flash::set($e->getMessage(), "danger");
-    redirect("/pech/oproep.php?id=" . $callId);
+    redirect("/mechanic/call.php?id=" . $callId);
 }
 
 Flash::set("De oproep is teruggezet naar open. Je status is weer beschikbaar.");
-redirect("/pech/oproepen.php");
+redirect("/mechanic/open-calls.php");
