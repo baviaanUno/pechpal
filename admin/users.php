@@ -110,11 +110,7 @@ include_once(__DIR__ . "/../templates/header.php");
         <?php endif; ?>
 
         <?php
-        $statusLabels = [
-            "beschikbaar" => "Beschikbaar",
-            "bezig" => "Bezig",
-            "offline" => "Offline",
-        ];
+        // Kleur van de badge per status (de tekst komt uit Mechanic::STATUS_LABELS)
         $statusBadgeClasses = [
             "beschikbaar" => "badge-afgesloten",
             "bezig" => "badge-onderweg",
@@ -132,7 +128,7 @@ include_once(__DIR__ . "/../templates/header.php");
                         <?= escape_html((string) $mechanic["completed_call_count"]) ?> afgehandelde oproepen
                     </span>
                     <span class="badge <?= escape_html($statusBadgeClasses[$mechanic["status"]] ?? "") ?>">
-                        <?= escape_html($statusLabels[$mechanic["status"]] ?? "Onbekend") ?>
+                        <?= escape_html(Mechanic::STATUS_LABELS[$mechanic["status"]] ?? "Onbekend") ?>
                     </span>
                     <?php if (!$mechanic["active"]): ?>
                         <span class="badge badge-geannuleerd">Inactief</span>

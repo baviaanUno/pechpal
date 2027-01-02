@@ -23,12 +23,7 @@ $picturePath = $picture !== null
 $pictureUrl = $picturePath !== null && is_file($picturePath)
     ? url("/uploads/" . rawurlencode($picture))
     : null;
-$statusLabels = [
-    "beschikbaar" => "Beschikbaar",
-    "bezig" => "Bezig",
-    "offline" => "Offline",
-];
-$statusLabel = $statusLabels[$mechanic->getStatus()] ?? $mechanic->getStatus();
+$statusLabel = $mechanic->getStatusLabel();
 $completedCallCount = $mechanic->countCompletedCalls();
 
 $title = "Profiel";
