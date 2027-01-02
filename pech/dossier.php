@@ -4,12 +4,12 @@ include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
 use PechPal\Call;
-use PechPal\Pechverhelper;
+use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
-$pechverhelper = Pechverhelper::findByAccountId(Auth::accountId());
-$mechanicId = $pechverhelper?->getId();
+$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanicId = $mechanic?->getId();
 if ($mechanicId === null) {
     not_found("Je pechverhelperprofiel is niet gevonden.", "/pech/oproepen.php", "Mijn dossier");
 }

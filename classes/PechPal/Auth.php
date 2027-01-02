@@ -21,8 +21,8 @@ class Auth
         }
         if ($account->getRole() === "pechverhelper") {
             $accountId = $account->getId();
-            $pechverhelper = $accountId === null ? null : Pechverhelper::findByAccountId($accountId);
-            if ($pechverhelper === null || !$pechverhelper->isActive()) {
+            $mechanic = $accountId === null ? null : Mechanic::findByAccountId($accountId);
+            if ($mechanic === null || !$mechanic->isActive()) {
                 return false;
             }
         }

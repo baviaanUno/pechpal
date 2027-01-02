@@ -3,19 +3,19 @@
 include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
-use PechPal\Pechverhelper;
+use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
-$pechverhelper = Pechverhelper::findByAccountId(Auth::accountId());
-if ($pechverhelper === null || $pechverhelper->getEmail() === null) {
+$mechanic = Mechanic::findByAccountId(Auth::accountId());
+if ($mechanic === null || $mechanic->getEmail() === null) {
     throw new \Exception("Je pechverhelperprofiel kon niet worden gevonden.");
 }
 
-$firstname = $pechverhelper->getFirstname();
-$lastname = $pechverhelper->getLastname();
+$firstname = $mechanic->getFirstname();
+$lastname = $mechanic->getLastname();
 $initials = mb_strtoupper(mb_substr($firstname, 0, 1) . mb_substr($lastname, 0, 1));
-$picture = $pechverhelper->getPicture();
+$picture = $mechanic->getPicture();
 $picturePath = $picture !== null
     && preg_match('/\A[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:jpe?g|png|webp)\z/i', $picture) === 1
     ? __DIR__ . "/../uploads/" . $picture
@@ -28,8 +28,8 @@ $statusLabels = [
     "bezig" => "Bezig",
     "offline" => "Offline",
 ];
-$statusLabel = $statusLabels[$pechverhelper->getStatus()] ?? $pechverhelper->getStatus();
-$completedCallCount = $pechverhelper->completedCallsCount();
+$statusLabel = $statusLabels[$mechanic->getStatus()] ?? $mechanic->getStatus();
+$completedCallCount = $mechanic->completedCallsCount();
 
 $title = "Profiel";
 $active = "Profiel";
@@ -42,12 +42,12 @@ include_once(__DIR__ . "/../templates/header.php");
     <section class="profile-intro" aria-label="Pechverhelperprofiel">
         <?php if ($pictureUrl !== null): ?>
             <img class="profile-avatar profile-avatar-image" src="<?= e($pictureUrl) ?>"
-                 alt="Foto van <?= e($pechverhelper->getFullName()) ?>">
+                 alt="Foto van <?= e($mechanic->getFullName()) ?>">
         <?php else: ?>
             <span class="profile-avatar" aria-hidden="true"><?= e($initials) ?></span>
         <?php endif; ?>
         <div>
-            <h2><?= e($pechverhelper->getFullName()) ?></h2>
+            <h2><?= e($mechanic->getFullName()) ?></h2>
             <p class="small muted">Pechverhelper</p>
         </div>
     </section>
@@ -65,7 +65,7 @@ include_once(__DIR__ . "/../templates/header.php");
             </div>
             <div>
                 <dt>E-mail</dt>
-                <dd><?= e($pechverhelper->getEmail()) ?></dd>
+                <dd><?= e($mechanic->getEmail()) ?></dd>
             </div>
             <div>
                 <dt>Status</dt>

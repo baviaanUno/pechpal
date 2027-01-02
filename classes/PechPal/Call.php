@@ -74,9 +74,9 @@ class Call implements iSaveable
         return in_array($this->status, self::OPEN_STATUSES, true);
     }
 
-    public function isOwnedBy(int $pechverhelperId): bool
+    public function isOwnedBy(int $mechanicId): bool
     {
-        return $this->mechanicId === $pechverhelperId;
+        return $this->mechanicId === $mechanicId;
     }
 
     /** De verplichte reden waarom de pechverhelper de oproep teruggeeft */
@@ -314,20 +314,20 @@ class Call implements iSaveable
      * Alles zit in één transactie: de oproep krijgt de pechverhelper én de pechverhelper wordt 'bezig',
      * of er verandert niets.
      */
-    public function accept(int $pechverhelperId): bool
+    public function accept(int $mechanicId): bool
     {
         $conn = Db::getConnection();
         $conn->beginTransaction();
         try {
             // Rij van de pechverhelper vergrendelen en pas daarna controleren
-            $pechverhelper = Pechverhelper::findByIdForUpdate($pechverhelperId);
-            if ($pechverhelper === null) {
+            $mechanic = Mechanic::findByIdForUpdate($mechanicId);
+            if ($mechanic === null) {
                 throw new \Exception("Pechverhelper niet gevonden.");
             }
-            if (!$pechverhelper->isActive()) {
+            if (!$mechanic->isActive()) {
                 throw CallException::mechanicInactive();
             }
-            if ($pechverhelper->hasActiveCall()) {
+            if ($mechanic->hasActiveCall()) {
                 throw CallException::mechanicBusy();
             }
 
@@ -337,7 +337,7 @@ class Call implements iSaveable
             $stmt = $conn->prepare("UPDATE calls
                                     SET mechanic_id = :mechanic_id, status = 'aangenomen', time_accepted = :time_accepted
                                     WHERE id = :id AND status = 'open'");
-            $stmt->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $stmt->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
             $stmt->bindValue(":time_accepted", $now);
             $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
             $stmt->execute();
@@ -347,10 +347,10 @@ class Call implements iSaveable
                 return false;
             }
 
-            $pechverhelper->setStatus("bezig")->save(); // zelfde transactie
+            $mechanic->setStatus("bezig")->save(); // zelfde transactie
             $conn->commit();
 
-            $this->mechanicId = $pechverhelperId;
+            $this->mechanicId = $mechanicId;
             $this->status = "aangenomen";
             $this->timeAccepted = $now;
             return true;
@@ -368,7 +368,7 @@ class Call implements iSaveable
      * Alles zit in één transactie: de reden wordt bewaard, de oproep wordt open
      * en de pechverhelper beschikbaar, of geen van die wijzigingen wordt gedaan.
      */
-    public function release(int $pechverhelperId, string $reason): void
+    public function release(int $mechanicId, string $reason): void
     {
         if ($this->id === null) {
             throw new \DomainException("Deze oproep kan niet meer geannuleerd worden.");
@@ -378,8 +378,8 @@ class Call implements iSaveable
         $conn = Db::getConnection();
         $conn->beginTransaction();
         try {
-            $pechverhelper = Pechverhelper::findByIdForUpdate($pechverhelperId);
-            if ($pechverhelper === null) {
+            $mechanic = Mechanic::findByIdForUpdate($mechanicId);
+            if ($mechanic === null) {
                 throw new \DomainException("Je pechverhelperprofiel kon niet worden gevonden.");
             }
 
@@ -389,7 +389,7 @@ class Call implements iSaveable
                                       AND status IN ('aangenomen', 'onderweg')
                                     FOR UPDATE");
             $lock->bindValue(":id", $this->id, \PDO::PARAM_INT);
-            $lock->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $lock->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
             $lock->execute();
             if (!$lock->fetch()) {
                 throw new \DomainException("Deze oproep is niet meer van jou of kan niet meer geannuleerd worden.");
@@ -398,7 +398,7 @@ class Call implements iSaveable
             $return = $conn->prepare("INSERT INTO call_returns (call_id, mechanic_id, reason)
                                       VALUES (:call_id, :mechanic_id, :reason)");
             $return->bindValue(":call_id", $this->id, \PDO::PARAM_INT);
-            $return->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $return->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
             $return->bindValue(":reason", $this->returnReason);
             $return->execute();
 
@@ -408,13 +408,13 @@ class Call implements iSaveable
                                         AND mechanic_id = :mechanic_id
                                         AND status IN ('aangenomen', 'onderweg')");
             $update->bindValue(":id", $this->id, \PDO::PARAM_INT);
-            $update->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $update->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
             $update->execute();
             if ($update->rowCount() !== 1) {
                 throw new \DomainException("Deze oproep kan niet meer geannuleerd worden.");
             }
 
-            $pechverhelper->setStatus("beschikbaar")->save();
+            $mechanic->setStatus("beschikbaar")->save();
             $conn->commit();
 
             $this->mechanicId = null;
@@ -434,7 +434,7 @@ class Call implements iSaveable
      * De afsluiting, de status van de pechverhelper en het sluitbewijs worden
      * samen opgeslagen, zodat een fout geen gedeeltelijk afgesloten oproep geeft.
      */
-    public function close(int $pechverhelperId, string $picture, string $signature): void
+    public function close(int $mechanicId, string $picture, string $signature): void
     {
         if ($this->id === null) {
             throw new \DomainException("Deze oproep kan niet meer worden afgesloten.");
@@ -446,8 +446,8 @@ class Call implements iSaveable
         $conn = Db::getConnection();
         $conn->beginTransaction();
         try {
-            $pechverhelper = Pechverhelper::findByIdForUpdate($pechverhelperId);
-            if ($pechverhelper === null) {
+            $mechanic = Mechanic::findByIdForUpdate($mechanicId);
+            if ($mechanic === null) {
                 throw new \DomainException("Je pechverhelperprofiel kon niet worden gevonden.");
             }
 
@@ -457,7 +457,7 @@ class Call implements iSaveable
                                       AND status IN ('aangenomen', 'onderweg')
                                     FOR UPDATE");
             $lock->bindValue(":id", $this->id, \PDO::PARAM_INT);
-            $lock->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $lock->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
             $lock->execute();
             if (!$lock->fetch()) {
                 throw new \DomainException("Deze oproep is niet meer van jou of kan niet meer worden afgesloten.");
@@ -479,13 +479,13 @@ class Call implements iSaveable
                                         AND status IN ('aangenomen', 'onderweg')");
             $update->bindValue(":time_closed", $now);
             $update->bindValue(":id", $this->id, \PDO::PARAM_INT);
-            $update->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+            $update->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
             $update->execute();
             if ($update->rowCount() !== 1) {
                 throw new \DomainException("Deze oproep kan niet meer worden afgesloten.");
             }
 
-            $pechverhelper->setStatus("beschikbaar")->save();
+            $mechanic->setStatus("beschikbaar")->save();
             $conn->commit();
 
             $this->status = "afgesloten";
@@ -508,13 +508,13 @@ class Call implements iSaveable
     }
 
     /** Een oproep zoeken die van deze pechverhelper is of nog door niemand werd aangenomen */
-    public static function findForPechverhelper(int $id, int $pechverhelperId): ?Call
+    public static function findForPechverhelper(int $id, int $mechanicId): ?Call
     {
         $stmt = Db::getConnection()->prepare(self::selectSql() . "
              WHERE c.id = :id
                AND (c.mechanic_id = :mechanic_id OR (c.mechanic_id IS NULL AND c.status = 'open'))");
         $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
-        $stmt->bindValue(":mechanic_id", $pechverhelperId, \PDO::PARAM_INT);
+        $stmt->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
         $stmt->execute();
         $row = $stmt->fetch();
         return $row ? self::fromRow($row) : null;

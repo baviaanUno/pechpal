@@ -6,7 +6,7 @@ use PechPal\Account;
 use PechPal\Auth;
 use PechPal\Csrf;
 use PechPal\Flash;
-use PechPal\Pechverhelper;
+use PechPal\Mechanic;
 
 Auth::requireRole("admin");
 
@@ -18,10 +18,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $old = ["firstname" => post("firstname"), "lastname" => post("lastname"), "email" => post("email")];
 
     $account = new Account();
-    $pechverhelper = new Pechverhelper();
+    $mechanic = new Mechanic();
 
-    attempt($errors, "firstname", fn() => $pechverhelper->setFirstname(post("firstname")));
-    attempt($errors, "lastname", fn() => $pechverhelper->setLastname(post("lastname")));
+    attempt($errors, "firstname", fn() => $mechanic->setFirstname(post("firstname")));
+    attempt($errors, "lastname", fn() => $mechanic->setLastname(post("lastname")));
     attempt($errors, "email", fn() => $account->setEmail(post("email")));
     attempt($errors, "password", fn() => $account->setPassword(post("password")));
     if (post("password") !== post("password_repeat")) {
@@ -29,7 +29,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     if (!$errors) {
-        Pechverhelper::register($account, $pechverhelper);
+        Mechanic::register($account, $mechanic);
         Flash::set("De pechverhelper is aangemaakt.");
         redirect("/admin/gebruikers.php?tab=pechverhelpers");
     }

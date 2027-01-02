@@ -5,16 +5,16 @@ include_once(__DIR__ . "/../bootstrap.php");
 use PechPal\Auth;
 use PechPal\Call;
 use PechPal\Csrf;
-use PechPal\Pechverhelper;
+use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
 // Een id in de URL is maar een getal: laad enkel een oproep van deze helper of een nog open oproep
-$pechverhelper = Pechverhelper::findByAccountId(Auth::accountId());
-$pechverhelperId = $pechverhelper?->getId();
+$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanicId = $mechanic?->getId();
 $callId = get_int("id");
-$call = ($pechverhelperId !== null && $callId !== null)
-    ? Call::findForPechverhelper($callId, $pechverhelperId)
+$call = ($mechanicId !== null && $callId !== null)
+    ? Call::findForPechverhelper($callId, $mechanicId)
     : null;
 if ($call === null) {
     not_found("Deze oproep bestaat niet of is niet aan jou toegewezen.", "/pech/oproepen.php", "Oproepen");
@@ -27,7 +27,7 @@ if ($location === null && $call->getLatitude() !== null && $call->getLongitude()
 $mapUrl = $location !== null
     ? "https://www.google.com/maps/search/?api=1&query=" . rawurlencode($location)
     : null;
-$isOwnedByPechverhelper = $pechverhelperId !== null && $call->isOwnedBy($pechverhelperId);
+$isOwnedByMechanic = $mechanicId !== null && $call->isOwnedBy($mechanicId);
 
 $title = "Oproep";
 $active = "Oproepen";
@@ -75,7 +75,7 @@ include_once(__DIR__ . "/../templates/header.php");
             <button class="btn btn-primary" type="button" disabled>Aannemen</button>
             <p class="small muted">Acties worden later beschikbaar.</p>
         </section>
-    <?php elseif ($isOwnedByPechverhelper && in_array($call->getStatus(), ["aangenomen", "onderweg"], true)): ?>
+    <?php elseif ($isOwnedByMechanic && in_array($call->getStatus(), ["aangenomen", "onderweg"], true)): ?>
         <section class="stack-sm">
             <form class="stack-sm" method="post" enctype="multipart/form-data"
                   id="close-call-form"

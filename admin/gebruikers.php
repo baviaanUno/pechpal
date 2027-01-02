@@ -6,7 +6,7 @@ use PechPal\Auth;
 use PechPal\Customer;
 use PechPal\Csrf;
 use PechPal\Flash;
-use PechPal\Pechverhelper;
+use PechPal\Mechanic;
 
 Auth::requireRole("medewerker", "admin");
 
@@ -18,18 +18,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if ($id === null) {
         not_found("Deze pechverhelper bestaat niet.", "/admin/gebruikers.php?tab=pechverhelpers", "Gebruikers");
     }
-    $pechverhelper = Pechverhelper::findById($id);
-    if ($pechverhelper === null) {
+    $mechanic = Mechanic::findById($id);
+    if ($mechanic === null) {
         not_found("Deze pechverhelper bestaat niet.", "/admin/gebruikers.php?tab=pechverhelpers", "Gebruikers");
     }
 
     try {
         $action = post("action");
         if ($action === "deactivate") {
-            $pechverhelper->deactivate();
+            $mechanic->deactivate();
             Flash::set("De pechverhelper is gedeactiveerd.");
         } elseif ($action === "activate") {
-            $pechverhelper->activate();
+            $mechanic->activate();
             Flash::set("De pechverhelper is geactiveerd.");
         } else {
             http_response_code(400);
@@ -48,7 +48,7 @@ $tab = is_string($_GET["tab"] ?? null) && $_GET["tab"] === "pechverhelpers"
     : "klanten";
 
 if ($tab === "pechverhelpers") {
-    $pechverhelpers = Pechverhelper::getOverview($search);
+    $mechanics = Mechanic::getOverview($search);
 } else {
     $customers = Customer::getOverview($search);
     $totalCustomers = count(Customer::getAll()); // alle klanten, los van de zoekopdracht
@@ -102,8 +102,8 @@ include_once(__DIR__ . "/../templates/header.php");
         </section>
         <script src="<?= e(url("/assets/js/customer-calls.js")) ?>"></script>
     <?php else: ?>
-        <h2>Pechverhelpers (<?= e((string) count($pechverhelpers)) ?>)</h2>
-        <?php if (!$pechverhelpers): ?>
+        <h2>Pechverhelpers (<?= e((string) count($mechanics)) ?>)</h2>
+        <?php if (!$mechanics): ?>
             <div class="card center">
                 <p class="small muted">Geen pechverhelpers gevonden.</p>
             </div>
@@ -121,29 +121,29 @@ include_once(__DIR__ . "/../templates/header.php");
             "offline" => "badge-geannuleerd",
         ];
         ?>
-        <?php foreach ($pechverhelpers as $pechverhelper): ?>
+        <?php foreach ($mechanics as $mechanic): ?>
             <article class="card between">
                 <div>
-                    <h3><?= e($pechverhelper["firstname"] . " " . $pechverhelper["lastname"]) ?></h3>
-                    <p class="small muted"><?= e($pechverhelper["email"]) ?></p>
+                    <h3><?= e($mechanic["firstname"] . " " . $mechanic["lastname"]) ?></h3>
+                    <p class="small muted"><?= e($mechanic["email"]) ?></p>
                 </div>
                 <div>
                     <span class="small muted">
-                        <?= e((string) $pechverhelper["completed_call_count"]) ?> afgehandelde oproepen
+                        <?= e((string) $mechanic["completed_call_count"]) ?> afgehandelde oproepen
                     </span>
-                    <span class="badge <?= e($statusBadgeClasses[$pechverhelper["status"]] ?? "") ?>">
-                        <?= e($statusLabels[$pechverhelper["status"]] ?? "Onbekend") ?>
+                    <span class="badge <?= e($statusBadgeClasses[$mechanic["status"]] ?? "") ?>">
+                        <?= e($statusLabels[$mechanic["status"]] ?? "Onbekend") ?>
                     </span>
-                    <?php if (!$pechverhelper["active"]): ?>
+                    <?php if (!$mechanic["active"]): ?>
                         <span class="badge badge-geannuleerd">Inactief</span>
                     <?php endif; ?>
                 </div>
                 <?php if (Auth::role() === "admin"): ?>
-                    <form method="post" action="<?= e(url("/admin/gebruikers.php?id=" . rawurlencode((string) $pechverhelper["id"]))) ?>">
+                    <form method="post" action="<?= e(url("/admin/gebruikers.php?id=" . rawurlencode((string) $mechanic["id"]))) ?>">
                         <?= Csrf::field() ?>
                         <button class="btn btn-secondary" type="submit"
-                                name="action" value="<?= e($pechverhelper["active"] ? "deactivate" : "activate") ?>">
-                            <?= e($pechverhelper["active"] ? "Deactiveren" : "Activeren") ?>
+                                name="action" value="<?= e($mechanic["active"] ? "deactivate" : "activate") ?>">
+                            <?= e($mechanic["active"] ? "Deactiveren" : "Activeren") ?>
                         </button>
                     </form>
                 <?php endif; ?>
