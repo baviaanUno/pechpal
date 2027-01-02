@@ -69,6 +69,28 @@ class Customer implements iPerson, iSaveable
         }
     }
 
+    /**
+     * Bewaart de gewijzigde naam (Customer) en het gewijzigde e-mailadres (Account) samen: alles of niets.
+     * De setters zijn al uitgevoerd en gecontroleerd; dit bewaart enkel.
+     */
+    public function updateProfile(Account $account): void
+    {
+        if ($this->id === null || $account->getId() !== $this->accountId) {
+            throw new \Exception("Dit account hoort niet bij deze klant.");
+        }
+
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            $this->save();
+            $account->save();
+            $conn->commit();
+        } catch (\Throwable $e) {
+            $conn->rollBack();
+            throw $e;
+        }
+    }
+
     /** @return Vehicle[] de voertuigen van deze klant */
     public function getVehicles(): array
     {
