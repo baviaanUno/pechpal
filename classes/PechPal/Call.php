@@ -363,6 +363,32 @@ class Call implements iSaveable
     }
 
     /**
+     * De pechverhelper vertrekt naar de klant: de oproep gaat van "aangenomen" naar "onderweg".
+     *
+     * Geeft true terug als het lukt en false als de oproep niet (meer) aangenomen is door deze pechverhelper,
+     * bv. omdat hij al op "Ik vertrek" klikte of de oproep intussen afsloot.
+     */
+    public function startDriving(int $mechanicId): bool
+    {
+        if ($this->id === null) {
+            throw new \DomainException("Deze oproep kan niet op onderweg gezet worden.");
+        }
+
+        // De controle (van deze pechverhelper + status 'aangenomen') en de wijziging zijn ÉÉN query
+        $stmt = Db::getConnection()->prepare("UPDATE calls SET status = 'onderweg'
+                                              WHERE id = :id AND mechanic_id = :mechanic_id AND status = 'aangenomen'");
+        $stmt->bindValue(":id", $this->id, \PDO::PARAM_INT);
+        $stmt->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
+        $stmt->execute();
+        if ($stmt->rowCount() !== 1) {
+            return false;
+        }
+
+        $this->status = "onderweg";
+        return true;
+    }
+
+    /**
      * De klant annuleert zijn eigen oproep, zolang niemand ze heeft aangenomen.
      *
      * Geeft true terug als het lukt en false als een pechverhelper de oproep net aannam.
