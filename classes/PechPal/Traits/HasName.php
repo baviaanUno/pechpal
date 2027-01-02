@@ -35,6 +35,18 @@ trait HasName
         return $this->firstname . " " . $this->lastname;
     }
 
+    /** Eerste letter van voornaam en achternaam, in hoofdletters: "Lars Bouvier" -> "LB" (voor het rondje op het profiel) */
+    public function getInitials(): string
+    {
+        return self::initialsOf($this->firstname, $this->lastname);
+    }
+
+    /** Zelfde als getInitials(), voor als je enkel de namen hebt en geen object (bv. een rij uit een overzicht) */
+    public static function initialsOf(string $firstname, string $lastname): string
+    {
+        return mb_strtoupper(mb_substr($firstname, 0, 1) . mb_substr($lastname, 0, 1));
+    }
+
     /**
      * Controleert een naam en geeft ze opgekuist terug.
      * Toegelaten: letters (ook é, ü, ç ...), spaties, koppeltekens en apostrofs. Maximaal 100 tekens.

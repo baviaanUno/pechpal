@@ -14,7 +14,7 @@ if ($mechanic === null || $mechanic->getEmail() === null) {
 
 $firstname = $mechanic->getFirstname();
 $lastname = $mechanic->getLastname();
-$initials = mb_strtoupper(mb_substr($firstname, 0, 1) . mb_substr($lastname, 0, 1));
+$initials = $mechanic->getInitials();
 $picture = $mechanic->getPicture();
 $picturePath = $picture !== null
     && preg_match('/\A[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:jpe?g|png|webp)\z/i', $picture) === 1

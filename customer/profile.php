@@ -35,7 +35,7 @@ $unpaidInvoiceCount = Invoice::countUnpaidForCustomer($customerId);
 $profileFirstname = $customer->getFirstname();
 $profileLastname = $customer->getLastname();
 $profileFullName = $customer->getFullName();
-$initials = mb_strtoupper(mb_substr($profileFirstname, 0, 1) . mb_substr($profileLastname, 0, 1));
+$initials = $customer->getInitials();
 
 $errors = [];
 $isEditing = false;
