@@ -17,12 +17,8 @@ if ($account === null) {
     throw new \Exception("Je account kon niet worden gevonden.");
 }
 
-$vehicles = $customer->getVehicles();
-$vehicleCount = count($vehicles);
-$activeMembershipCount = count(array_filter(
-    $vehicles,
-    fn($vehicle) => $vehicle->hasActiveSubscription()
-));
+$vehicleCount = count($customer->getVehicles());
+$activeMembershipCount = $customer->countActiveMemberships();
 $unpaidInvoiceCount = Invoice::countUnpaidForCustomer($customerId);
 
 $profileFirstname = $customer->getFirstname();

@@ -14,7 +14,7 @@ Auth::requireRole("klant");
 $customer = Auth::customer();
 
 // enkel voertuigen met een actief lidmaatschap kunnen pechhulp krijgen
-$vehicles = array_filter($customer->getVehicles(), fn($vehicle) => $vehicle->hasActiveSubscription());
+$vehicles = $customer->getVehiclesWithActiveSubscription();
 
 $errors = [];
 $showExtraCallWarning = false;

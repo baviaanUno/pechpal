@@ -97,6 +97,21 @@ class Customer implements iPerson, iSaveable
         return Vehicle::allForCustomer($this->id);
     }
 
+    /** @return Vehicle[] enkel de voertuigen met een actief lidmaatschap (die kunnen pechhulp krijgen) */
+    public function getVehiclesWithActiveSubscription(): array
+    {
+        return array_values(array_filter(
+            $this->getVehicles(),
+            fn(Vehicle $vehicle) => $vehicle->hasActiveSubscription()
+        ));
+    }
+
+    /** Aantal voertuigen met een actief lidmaatschap */
+    public function countActiveMemberships(): int
+    {
+        return count($this->getVehiclesWithActiveSubscription());
+    }
+
     public static function findByAccountId(int $accountId): ?Customer
     {
         $stmt = Db::getConnection()->prepare("SELECT * FROM customers WHERE account_id = :account_id");
