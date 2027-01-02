@@ -36,6 +36,7 @@ class Call implements iSaveable
     protected string $timeRequest = "";
     protected ?int $mechanicId = null;       // null zolang niemand de oproep aannam
     protected ?string $timeAccepted = null;
+    protected ?string $timeClosed = null;      // null zolang de oproep niet afgesloten is
     protected ?string $returnReason = null;
 
     // Extra info, enkel gevuld als de oproep uit de database komt
@@ -113,6 +114,11 @@ class Call implements iSaveable
     public function getTimeAccepted(): ?string
     {
         return $this->timeAccepted;
+    }
+
+    public function getTimeClosed(): ?string
+    {
+        return $this->timeClosed;
     }
 
     public function getLicensePlate(): string
@@ -544,6 +550,34 @@ class Call implements iSaveable
         ];
     }
 
+    /** Een oproep zoeken, maar enkel als ze van deze klant is (anders null: zo kan je niet andermans oproep openen) */
+    public static function findForCustomer(int $id, int $customerId): ?Call
+    {
+        $stmt = Db::getConnection()->prepare(self::selectSql() . " WHERE c.id = :id AND v.customer_id = :customer_id");
+        $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
+        $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
+    }
+
+    /**
+     * Wat de klant over zijn eigen oproep mag zien, als array (wordt JSON in api/call_status.php).
+     * Bewust NIET: kostprijs voor de firma of het id van de pechverhelper.
+     */
+    public function toArrayForCustomer(): array
+    {
+        return [
+            "id" => $this->id,
+            "status" => $this->status,
+            "status_label" => $this->getStatusLabel(),
+            "is_open" => $this->isOpen(),
+            "mechanic" => $this->mechanicName,
+            "time_accepted" => $this->timeAccepted !== null ? date("H:i", strtotime($this->timeAccepted)) : null,
+            "time_closed" => $this->timeClosed !== null ? date("H:i", strtotime($this->timeClosed)) : null,
+        ];
+    }
+
     /** @return Call[] alle oproepen van één klant, de nieuwste eerst */
     public static function allForCustomer(int $customerId): array
     {
@@ -660,6 +694,7 @@ class Call implements iSaveable
         $call->timeRequest = $row["time_request"];
         $call->mechanicId = $row["mechanic_id"] !== null ? (int)$row["mechanic_id"] : null;
         $call->timeAccepted = $row["time_accepted"];
+        $call->timeClosed = $row["time_closed"];
         $call->licensePlate = $row["license_plate"];
         $call->vehicleName = $row["brand"] . " " . $row["model"];
         $call->vehicleFuel = $row["fuel"];

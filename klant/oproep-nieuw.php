@@ -69,7 +69,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         } else {
             Flash::set("Je oproep is verstuurd. Een pechverhelper komt zo snel mogelijk.");
         }
-        redirect("/klant/oproepen.php"); // later: naar de pagina om je oproep live te volgen (K08)
+        redirect("/klant/oproep.php?id=" . (string)$call->getId()); // meteen naar de pagina om je oproep live te volgen (K08)
     }
 }
 
