@@ -1,14 +1,14 @@
 // P01 · Live lijst met open oproepen voor de pechverhelper.
 // Haalt elke 5 seconden api/open_calls.php op (JSON) en bouwt de lijst opnieuw op, zonder de pagina te herladen.
 document.addEventListener("DOMContentLoaded", () => {
-    const list = document.querySelector("#calls-list");
-    const status = document.querySelector("#calls-status");
-    const apiUrl = list.dataset.api;
-    const loginUrl = list.dataset.login;
-    const acceptUrl = list.dataset.accept;
-    const detailsUrl = list.dataset.details;
-    const csrf = list.dataset.csrf;
-    const message = document.querySelector("#calls-message");
+    const callList = document.querySelector("#calls-list");
+    const statusText = document.querySelector("#calls-status");
+    const apiUrl = callList.dataset.api;
+    const loginUrl = callList.dataset.login;
+    const acceptUrl = callList.dataset.accept;
+    const detailsUrl = callList.dataset.details;
+    const csrf = callList.dataset.csrf;
+    const errorMessage = document.querySelector("#calls-message");
     const pollingMessage = document.querySelector("#polling-message");
     const INTERVAL = 5000; // 5 seconden
     let accepting = false; // true zolang een "Aannemen"-verzoek bezig is
@@ -51,14 +51,14 @@ document.addEventListener("DOMContentLoaded", () => {
 
             showCalls(data.calls, newCallIds);
             pollingMessage.hidden = true;
-            status.classList.add("live");
+            statusText.classList.add("live");
             const now = new Date().toLocaleTimeString("nl-BE");
-            status.textContent = "● Live · " + data.calls.length + " open · bijgewerkt om " + now;
+            statusText.textContent = "● Live · " + data.calls.length + " open · bijgewerkt om " + now;
         } catch (error) {
             pollingMessage.textContent = "Oproepen konden niet worden bijgewerkt. Controleer je verbinding; we proberen opnieuw.";
             pollingMessage.hidden = false;
-            status.classList.remove("live");
-            status.textContent = "Verbinding verloren, we proberen opnieuw…";
+            statusText.classList.remove("live");
+            statusText.textContent = "Verbinding verloren, we proberen opnieuw…";
         } finally {
             loading = false;
             if (!redirecting) {
@@ -69,27 +69,27 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Bouwt de kaarten op met createElement + textContent (nooit innerHTML: geen XSS)
     function showCalls(calls, newCallIds) {
-        list.replaceChildren();
+        callList.replaceChildren();
 
         if (calls.length === 0) {
             const empty = element("div", "card center");
             empty.append(element("p", "small muted", "Geen open oproepen. Nieuwe pech verschijnt hier vanzelf."));
-            list.append(empty);
+            callList.append(empty);
             return;
         }
 
         for (const call of calls) {
             const card = element("article", "card stack-sm");
 
-            const top = element("div", "between");
-            top.append(element("span", "plate", call.license_plate));
+            const cardHeader = element("div", "between");
+            cardHeader.append(element("span", "plate", call.license_plate));
             const badges = element("div", "call-badges");
             if (newCallIds.has(String(call.id))) {
                 badges.append(element("span", "badge badge-new", "Nieuw"));
             }
             badges.append(element("span", "badge badge-open", "Open sinds " + call.time));
-            top.append(badges);
-            card.append(top);
+            cardHeader.append(badges);
+            card.append(cardHeader);
 
             card.append(element("h3", "", call.vehicle));
             card.append(element("p", "small", call.description));
@@ -108,7 +108,7 @@ document.addEventListener("DOMContentLoaded", () => {
             button.addEventListener("click", () => acceptCall(call.id));
             card.append(button);
 
-            list.append(card);
+            callList.append(card);
         }
     }
 
@@ -119,10 +119,10 @@ document.addEventListener("DOMContentLoaded", () => {
         }
         accepting = true;
         clearPollTimeout();
-        message.hidden = true;
-        const buttons = list.querySelectorAll("button");
+        errorMessage.hidden = true;
+        const buttons = callList.querySelectorAll("button");
         buttons.forEach((b) => { b.disabled = true; });  // geen dubbele klikken
-        status.textContent = "Bezig met aannemen…";
+        statusText.textContent = "Bezig met aannemen…";
 
         try {
             const response = await fetch(acceptUrl, {
@@ -157,16 +157,16 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function showMessage(text) {
-        message.textContent = text;
-        message.hidden = false;
+        errorMessage.textContent = text;
+        errorMessage.hidden = false;
     }
 
     // Klein hulpje: element met klasse en (veilige) tekst
     function element(tag, className, text = "") {
-        const el = document.createElement(tag);
-        if (className) el.className = className;
-        if (text) el.textContent = text;
-        return el;
+        const newElement = document.createElement(tag);
+        if (className) newElement.className = className;
+        if (text) newElement.textContent = text;
+        return newElement;
     }
 
     function clearPollTimeout() {

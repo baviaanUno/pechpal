@@ -36,18 +36,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $invoice = Invoice::findForCustomer($invoiceId, $customerId);
     if ($invoice === null) {
-        not_found("Deze factuur bestaat niet of is niet van jou.", "/klant/facturen.php", "Profiel");
+        not_found("Deze factuur bestaat niet of is niet van jou.", "/customer/invoices.php", "Profiel");
     }
     if ($invoice->isPaid()) {
         Flash::set("Deze factuur is al betaald.", "warning");
-        redirect("/klant/facturen.php");
+        redirect("/customer/invoices.php");
     }
 
     $invoice->payForCustomer($customerId);
     Flash::set($invoice->getType() === "lidmaatschap"
         ? "Je lidmaatschapsfactuur is betaald."
         : "Factuur betaald.");
-    redirect("/klant/facturen.php");
+    redirect("/customer/invoices.php");
 }
 
 $invoices = Invoice::allUnpaidForCustomer($customerId);
@@ -57,7 +57,7 @@ $active = "Profiel";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= e(url("/klant/profiel.php")) ?>" aria-label="Terug naar profiel">‹</a>
+    <a class="back" href="<?= escape_html(url("/customer/profile.php")) ?>" aria-label="Terug naar profiel">‹</a>
     <h1>Facturen</h1>
 </header>
 <main class="content">
@@ -72,23 +72,23 @@ include_once(__DIR__ . "/../templates/header.php");
         <?php foreach ($invoices as $invoice): ?>
             <article class="card stack-sm">
                 <div class="between">
-                    <h2>Factuur #<?= e((string)$invoice->getId()) ?></h2>
+                    <h2>Factuur #<?= escape_html((string)$invoice->getId()) ?></h2>
                     <span class="badge badge-openstaand">Openstaand</span>
                 </div>
                 <p class="small muted">
-                    <?= e(ucfirst($invoice->getType())) ?> · <?= e(fmt_date($invoice->getInvoiceDate())) ?>
+                    <?= escape_html(ucfirst($invoice->getType())) ?> · <?= escape_html(format_date($invoice->getInvoiceDate())) ?>
                 </p>
-                <p class="small"><?= e($invoice->getVehicleDescription() ?? "Geen voertuig gekoppeld") ?></p>
+                <p class="small"><?= escape_html($invoice->getVehicleDescription() ?? "Geen voertuig gekoppeld") ?></p>
                 <div class="between">
                     <span class="muted">Totaal incl. btw</span>
-                    <strong><?= e(euro($invoice->getAmountIncl())) ?></strong>
+                    <strong><?= escape_html(euro($invoice->getAmountIncl())) ?></strong>
                 </div>
 
-                <form method="post" onsubmit="return confirm('Factuur van <?= e(euro($invoice->getAmountIncl())) ?> betalen?');">
+                <form method="post" onsubmit="return confirm('Factuur van <?= escape_html(euro($invoice->getAmountIncl())) ?> betalen?');">
                     <?= Csrf::field() ?>
                     <input type="hidden" name="action" value="pay">
-                    <input type="hidden" name="invoice_id" value="<?= e((string)$invoice->getId()) ?>">
-                    <button class="btn btn-primary" type="submit">Betalen · <?= e(euro($invoice->getAmountIncl())) ?></button>
+                    <input type="hidden" name="invoice_id" value="<?= escape_html((string)$invoice->getId()) ?>">
+                    <button class="btn btn-primary" type="submit">Betalen · <?= escape_html(euro($invoice->getAmountIncl())) ?></button>
                 </form>
             </article>
         <?php endforeach; ?>

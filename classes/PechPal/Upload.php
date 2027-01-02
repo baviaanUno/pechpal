@@ -13,7 +13,7 @@ class Upload
         "image/webp" => "webp",
     ];
 
-    public static function save(mixed $file): string
+    public static function saveImage(mixed $file): string
     {
         if (!is_array($file)) {
             throw new \InvalidArgumentException("Kies een foto en een handtekening.");

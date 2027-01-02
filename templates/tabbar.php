@@ -16,31 +16,31 @@ $icons = [
 
 $tabs = match (Auth::role() ?? '') {
     'klant' => [
-        ['Home', 'home', '/klant/home.php'],
-        ['Oproepen', 'list', '/klant/oproepen.php'],
-        ['Voertuigen', 'car', '/klant/voertuigen.php'],
-        ['Profiel', 'user', '/klant/profiel.php'],
+        ['Home', 'home', '/customer/home.php'],
+        ['Oproepen', 'list', '/customer/calls.php'],
+        ['Voertuigen', 'car', '/customer/vehicles.php'],
+        ['Profiel', 'user', '/customer/profile.php'],
     ],
     'pechverhelper' => [
-        ['Oproepen', 'list', '/pech/oproepen.php'],
-        ['Mijn dossier', 'wrench', '/pech/dossier.php'],
-        ['Profiel', 'user', '/pech/profiel.php'],
+        ['Oproepen', 'list', '/mechanic/open-calls.php'],
+        ['Mijn dossier', 'wrench', '/mechanic/active-calls.php'],
+        ['Profiel', 'user', '/mechanic/profile.php'],
     ],
     'medewerker', 'admin' => [
         ['Dashboard', 'chart', '/admin/dashboard.php'],
-        ['Facturen', 'file', '/admin/facturen.php'],
-        ['Gebruikers', 'users', '/admin/gebruikers.php'],
-        ['Profiel', 'user', '/admin/profiel.php'],
+        ['Facturen', 'file', '/admin/invoices.php'],
+        ['Gebruikers', 'users', '/admin/users.php'],
+        ['Profiel', 'user', '/admin/profile.php'],
     ],
     default => [],
 };
 ?>
 <nav class="tabbar">
     <?php foreach ($tabs as [$label, $icon, $href]): ?>
-        <a href="<?= e(url($href)) ?>" class="<?= ($active ?? '') === $label ? 'active' : '' ?>">
+        <a href="<?= escape_html(url($href)) ?>" class="<?= ($active ?? '') === $label ? 'active' : '' ?>">
             <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round"><?= $icons[$icon] ?></svg>
-            <span><?= e($label) ?></span>
+            <span><?= escape_html($label) ?></span>
         </a>
     <?php endforeach; ?>
 </nav>

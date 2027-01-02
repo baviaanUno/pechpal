@@ -4,17 +4,17 @@ include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
 use PechPal\Call;
-use PechPal\Pechverhelper;
+use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
-$pechverhelper = Pechverhelper::findByAccountId(Auth::accountId());
-$mechanicId = $pechverhelper?->getId();
+$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanicId = $mechanic?->getId();
 if ($mechanicId === null) {
-    not_found("Je pechverhelperprofiel is niet gevonden.", "/pech/oproepen.php", "Mijn dossier");
+    not_found("Je pechverhelperprofiel is niet gevonden.", "/mechanic/open-calls.php", "Mijn dossier");
 }
 
-$calls = Call::activeForMechanic($mechanicId);
+$calls = Call::allActiveForMechanic($mechanicId);
 
 $title = "Mijn dossier";
 $active = "Mijn dossier";
@@ -37,19 +37,19 @@ include_once(__DIR__ . "/../templates/header.php");
             $location ??= "Geen adres beschikbaar";
         ?>
             <a class="card stack-sm dossier-call"
-               href="<?= e(url("/pech/oproep.php?id=" . (string)$call->getId())) ?>">
+               href="<?= escape_html(url("/mechanic/call.php?id=" . (string)$call->getId())) ?>">
                 <div class="between">
-                    <h2>Oproep #<?= e((string)$call->getId()) ?></h2>
-                    <span class="badge badge-<?= e($call->getStatus()) ?>"><?= e($call->getStatusLabel()) ?></span>
+                    <h2>Oproep #<?= escape_html((string)$call->getId()) ?></h2>
+                    <span class="badge badge-<?= escape_html($call->getStatus()) ?>"><?= escape_html($call->getStatusLabel()) ?></span>
                 </div>
-                <span class="plate"><?= e($call->getLicensePlate()) ?></span>
-                <h3><?= e($call->getVehicleName()) ?></h3>
+                <span class="plate"><?= escape_html($call->getLicensePlate()) ?></span>
+                <h3><?= escape_html($call->getVehicleName()) ?></h3>
                 <div class="between small">
                     <span class="muted">Adres</span>
-                    <strong><?= e($location) ?></strong>
+                    <strong><?= escape_html($location) ?></strong>
                 </div>
-                <p class="small"><?= e($call->getDescription()) ?></p>
-                <p class="small muted">Aangenomen op <?= e(fmt_datetime($call->getTimeAccepted())) ?></p>
+                <p class="small"><?= escape_html($call->getDescription()) ?></p>
+                <p class="small muted">Aangenomen op <?= escape_html(format_datetime($call->getTimeAccepted())) ?></p>
             </a>
         <?php endforeach; ?>
     <?php endif; ?>

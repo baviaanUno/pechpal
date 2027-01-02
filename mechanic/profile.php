@@ -3,19 +3,19 @@
 include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
-use PechPal\Pechverhelper;
+use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
-$pechverhelper = Pechverhelper::findByAccountId(Auth::accountId());
-if ($pechverhelper === null || $pechverhelper->getEmail() === null) {
+$mechanic = Mechanic::findByAccountId(Auth::accountId());
+if ($mechanic === null || $mechanic->getEmail() === null) {
     throw new \Exception("Je pechverhelperprofiel kon niet worden gevonden.");
 }
 
-$firstname = $pechverhelper->getFirstname();
-$lastname = $pechverhelper->getLastname();
+$firstname = $mechanic->getFirstname();
+$lastname = $mechanic->getLastname();
 $initials = mb_strtoupper(mb_substr($firstname, 0, 1) . mb_substr($lastname, 0, 1));
-$picture = $pechverhelper->getPicture();
+$picture = $mechanic->getPicture();
 $picturePath = $picture !== null
     && preg_match('/\A[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:jpe?g|png|webp)\z/i', $picture) === 1
     ? __DIR__ . "/../uploads/" . $picture
@@ -28,8 +28,8 @@ $statusLabels = [
     "bezig" => "Bezig",
     "offline" => "Offline",
 ];
-$statusLabel = $statusLabels[$pechverhelper->getStatus()] ?? $pechverhelper->getStatus();
-$completedCallCount = $pechverhelper->completedCallsCount();
+$statusLabel = $statusLabels[$mechanic->getStatus()] ?? $mechanic->getStatus();
+$completedCallCount = $mechanic->countCompletedCalls();
 
 $title = "Profiel";
 $active = "Profiel";
@@ -41,13 +41,13 @@ include_once(__DIR__ . "/../templates/header.php");
 <main class="content">
     <section class="profile-intro" aria-label="Pechverhelperprofiel">
         <?php if ($pictureUrl !== null): ?>
-            <img class="profile-avatar profile-avatar-image" src="<?= e($pictureUrl) ?>"
-                 alt="Foto van <?= e($pechverhelper->getFullName()) ?>">
+            <img class="profile-avatar profile-avatar-image" src="<?= escape_html($pictureUrl) ?>"
+                 alt="Foto van <?= escape_html($mechanic->getFullName()) ?>">
         <?php else: ?>
-            <span class="profile-avatar" aria-hidden="true"><?= e($initials) ?></span>
+            <span class="profile-avatar" aria-hidden="true"><?= escape_html($initials) ?></span>
         <?php endif; ?>
         <div>
-            <h2><?= e($pechverhelper->getFullName()) ?></h2>
+            <h2><?= escape_html($mechanic->getFullName()) ?></h2>
             <p class="small muted">Pechverhelper</p>
         </div>
     </section>
@@ -57,27 +57,27 @@ include_once(__DIR__ . "/../templates/header.php");
         <dl class="profile-details">
             <div>
                 <dt>Voornaam</dt>
-                <dd><?= e($firstname) ?></dd>
+                <dd><?= escape_html($firstname) ?></dd>
             </div>
             <div>
                 <dt>Achternaam</dt>
-                <dd><?= e($lastname) ?></dd>
+                <dd><?= escape_html($lastname) ?></dd>
             </div>
             <div>
                 <dt>E-mail</dt>
-                <dd><?= e($pechverhelper->getEmail()) ?></dd>
+                <dd><?= escape_html($mechanic->getEmail()) ?></dd>
             </div>
             <div>
                 <dt>Status</dt>
-                <dd><?= e($statusLabel) ?></dd>
+                <dd><?= escape_html($statusLabel) ?></dd>
             </div>
             <div>
                 <dt>Afgesloten oproepen</dt>
-                <dd><?= e((string)$completedCallCount) ?></dd>
+                <dd><?= escape_html((string)$completedCallCount) ?></dd>
             </div>
         </dl>
     </section>
 
-    <a class="btn btn-secondary" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
+    <a class="btn btn-secondary" href="<?= escape_html(url("/logout.php")) ?>">Uitloggen</a>
 </main>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

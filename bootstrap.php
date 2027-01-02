@@ -35,7 +35,7 @@ PechPal\Db::configure($config["db"]);
 session_set_cookie_params(["httponly" => true, "samesite" => "Lax"]);
 session_start();
 
-// 4. Hulpfuncties: e(), url(), redirect()
+// 4. Hulpfuncties: escape_html(), url(), redirect()
 include_once(__DIR__ . "/functions.php");
 
 // 5. Onverwachte fouten (bv. database staat uit): nooit technische details aan de gebruiker tonen.

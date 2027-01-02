@@ -15,7 +15,7 @@ include_once(__DIR__ . "/../bootstrap.php");
 use PechPal\Account;
 use PechPal\Admin;
 use PechPal\Customer;
-use PechPal\Pechverhelper;
+use PechPal\Mechanic;
 use PechPal\Subscription;
 use PechPal\Vehicle;
 
@@ -41,13 +41,13 @@ foreach ($employees as [$email, $role, $first, $last]) {
 }
 
 // Pechverhelpers
-$pechverhelpers = [
+$mechanics = [
     ["tom@pechpal.be", "Tom", "Vermeulen"],
     ["lotte@pechpal.be", "Lotte", "Claes"],
 ];
-foreach ($pechverhelpers as [$email, $first, $last]) {
-    $pechverhelper = new Pechverhelper();
-    $pechverhelper->setAccountId(newAccount($email, "pechverhelper")->getId())
+foreach ($mechanics as [$email, $first, $last]) {
+    $mechanic = new Mechanic();
+    $mechanic->setAccountId(newAccount($email, "pechverhelper")->getId())
         ->setFirstname($first)->setLastname($last)->setStatus("beschikbaar")->save();
 }
 

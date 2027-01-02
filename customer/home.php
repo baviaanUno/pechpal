@@ -18,24 +18,24 @@ include_once(__DIR__ . "/../templates/header.php");
 <header class="header">
     <div>
         <p class="small muted">Welkom terug</p>
-        <h1><?= e($customer->getFirstname()) ?></h1>
+        <h1><?= escape_html($customer->getFirstname()) ?></h1>
     </div>
-    <a class="small" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
+    <a class="small" href="<?= escape_html(url("/logout.php")) ?>">Uitloggen</a>
 </header>
 <main class="content">
     <section class="card-navy">
         <h2>Pech onderweg?</h2>
         <p class="small">We sturen zo snel mogelijk een pechverhelper naar je locatie.</p>
-        <a class="btn btn-primary" href="<?= e(url("/klant/oproep-nieuw.php")) ?>">Pech melden</a>
+        <a class="btn btn-primary" href="<?= escape_html(url("/customer/new-call.php")) ?>">Pech melden</a>
     </section>
 
     <div class="section-title">
         <h2>Mijn voertuigen</h2>
-        <a class="small" href="<?= e(url("/klant/voertuig-toevoegen.php")) ?>">+ Toevoegen</a>
+        <a class="small" href="<?= escape_html(url("/customer/add-vehicle.php")) ?>">+ Toevoegen</a>
     </div>
 
     <?php if (!$vehicles): ?>
-        <a class="card-dashed" href="<?= e(url("/klant/voertuig-toevoegen.php")) ?>">+ Voeg je eerste voertuig toe</a>
+        <a class="card-dashed" href="<?= escape_html(url("/customer/add-vehicle.php")) ?>">+ Voeg je eerste voertuig toe</a>
     <?php endif; ?>
 
     <?php foreach ($vehicles as $vehicle):

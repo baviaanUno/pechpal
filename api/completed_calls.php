@@ -7,7 +7,7 @@ use PechPal\Call;
 Auth::requireRole("medewerker", "admin");
 
 try {
-    json(["count" => Call::getAllDone()]);
+    json(["count" => Call::countCompleted()]);
 } catch (\Throwable $e) {
     error_log($e);
     json(["error" => "Het aantal afgehandelde oproepen kon niet worden opgehaald."], 500);

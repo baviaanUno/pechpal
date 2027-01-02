@@ -13,14 +13,14 @@ Auth::requireRole("klant");
 $customer = Auth::customer();
 
 // 1. Is het id een geldig getal?  2. Is het voertuig van deze klant?
-$id = get_int("id");
-$vehicle = $id === null ? null : Vehicle::findForCustomer($id, $customer->getId());
+$vehicleId = get_int("id");
+$vehicle = $vehicleId === null ? null : Vehicle::findForCustomer($vehicleId, $customer->getId());
 if ($vehicle === null) {
-    not_found("Dit voertuig bestaat niet of is niet van jou.", "/klant/voertuigen.php", "Voertuigen");
+    not_found("Dit voertuig bestaat niet of is niet van jou.", "/customer/vehicles.php", "Voertuigen");
 }
 
 $errors = [];
-$old = $vehicle->toFormValues(); // het formulier start met de huidige gegevens
+$formValues = $vehicle->toFormValues(); // het formulier start met de huidige gegevens
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Csrf::check();
@@ -33,32 +33,32 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         } catch (Exception $e) {
             Flash::set($e->getMessage(), "danger");
         }
-        redirect("/klant/voertuigen.php");
+        redirect("/customer/vehicles.php");
     }
 
     $errors = $vehicle->fillFromForm($_POST); // alle setters + fouten per veld
     if (!$errors) {
-        attempt($errors, "license_plate", fn() => $vehicle->save()); // heeft al een id -> UPDATE
+        validate_field($errors, "license_plate", fn() => $vehicle->save()); // heeft al een id -> UPDATE
     }
     if (!$errors) {
         Flash::set("Voertuig " . $vehicle->getLicensePlate() . " bijgewerkt.");
-        redirect("/klant/voertuigen.php");
+        redirect("/customer/vehicles.php");
     }
 
     // fout: het formulier toont opnieuw wat ingevuld was
-    foreach ($old as $field => $value) {
-        $old[$field] = post($field);
+    foreach ($formValues as $field => $value) {
+        $formValues[$field] = post($field);
     }
 }
 
 $title = "Voertuig bewerken";
 $active = "Voertuigen";
-$plain = true;
+$whiteBackground = true;
 $submitLabel = "Wijzigingen opslaan";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= e(url("/klant/voertuigen.php")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/customer/vehicles.php")) ?>" aria-label="Terug">‹</a>
     <h1>Voertuig bewerken</h1>
 </header>
 <main class="content">

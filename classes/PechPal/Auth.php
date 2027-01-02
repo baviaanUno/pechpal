@@ -7,8 +7,8 @@ class Auth
 {
     /** Waar elke rol terechtkomt na het inloggen */
     const HOME_PER_ROLE = [
-        "klant" => "/klant/home.php",
-        "pechverhelper" => "/pech/oproepen.php",
+        "klant" => "/customer/home.php",
+        "pechverhelper" => "/mechanic/open-calls.php",
         "medewerker" => "/admin/dashboard.php",
         "admin" => "/admin/dashboard.php",
     ];
@@ -21,8 +21,8 @@ class Auth
         }
         if ($account->getRole() === "pechverhelper") {
             $accountId = $account->getId();
-            $pechverhelper = $accountId === null ? null : Pechverhelper::findByAccountId($accountId);
-            if ($pechverhelper === null || !$pechverhelper->isActive()) {
+            $mechanic = $accountId === null ? null : Mechanic::findByAccountId($accountId);
+            if ($mechanic === null || !$mechanic->isActive()) {
                 return false;
             }
         }

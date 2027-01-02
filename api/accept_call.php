@@ -8,7 +8,7 @@ use PechPal\Call;
 use PechPal\CallException;
 use PechPal\Csrf;
 use PechPal\Flash;
-use PechPal\Pechverhelper;
+use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper"); // anders: {"error": "Geen toegang"} met code 403
 
@@ -24,18 +24,18 @@ if ($callId === false) {
     json(["ok" => false, "message" => "Ongeldige oproep."], 400);
 }
 
-$pechverhelper = Pechverhelper::findByAccountId(Auth::accountId());
+$mechanic = Mechanic::findByAccountId(Auth::accountId());
 $call = Call::findById($callId);
-if ($pechverhelper === null || $call === null) {
+if ($mechanic === null || $call === null) {
     json(["ok" => false, "message" => "Deze oproep bestaat niet."], 404);
 }
 
 try {
-    if (!$call->accept($pechverhelper->getId())) {
+    if (!$call->accept($mechanic->getId())) {
         throw CallException::alreadyTaken(); // accept() gaf false: een collega was sneller
     }
     Flash::set("Oproep aangenomen. Je status is nu 'bezig'.");
-    json(["ok" => true, "redirect" => url("/pech/oproep.php?id=" . $call->getId())]);
+    json(["ok" => true, "redirect" => url("/mechanic/call.php?id=" . $call->getId())]);
 } catch (CallException $e) {
     json(["ok" => false, "reason" => $e->getReason(), "message" => $e->getMessage()], 409);
 } catch (Throwable $e) {

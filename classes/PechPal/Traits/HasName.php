@@ -2,7 +2,7 @@
 
 namespace PechPal\Traits;
 
-/** Voornaam + achternaam, gedeeld door Customer, Pechverhelper en Admin */
+/** Voornaam + achternaam, gedeeld door Customer, Mechanic en Admin */
 trait HasName
 {
     protected string $firstname = "";

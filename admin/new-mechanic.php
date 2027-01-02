@@ -6,32 +6,32 @@ use PechPal\Account;
 use PechPal\Auth;
 use PechPal\Csrf;
 use PechPal\Flash;
-use PechPal\Pechverhelper;
+use PechPal\Mechanic;
 
 Auth::requireRole("admin");
 
 $errors = [];
-$old = ["firstname" => "", "lastname" => "", "email" => ""];
+$formValues = ["firstname" => "", "lastname" => "", "email" => ""];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Csrf::check();
-    $old = ["firstname" => post("firstname"), "lastname" => post("lastname"), "email" => post("email")];
+    $formValues = ["firstname" => post("firstname"), "lastname" => post("lastname"), "email" => post("email")];
 
     $account = new Account();
-    $pechverhelper = new Pechverhelper();
+    $mechanic = new Mechanic();
 
-    attempt($errors, "firstname", fn() => $pechverhelper->setFirstname(post("firstname")));
-    attempt($errors, "lastname", fn() => $pechverhelper->setLastname(post("lastname")));
-    attempt($errors, "email", fn() => $account->setEmail(post("email")));
-    attempt($errors, "password", fn() => $account->setPassword(post("password")));
+    validate_field($errors, "firstname", fn() => $mechanic->setFirstname(post("firstname")));
+    validate_field($errors, "lastname", fn() => $mechanic->setLastname(post("lastname")));
+    validate_field($errors, "email", fn() => $account->setEmail(post("email")));
+    validate_field($errors, "password", fn() => $account->setPassword(post("password")));
     if (post("password") !== post("password_repeat")) {
         $errors["password_repeat"] = "De wachtwoorden zijn niet gelijk.";
     }
 
     if (!$errors) {
-        Pechverhelper::register($account, $pechverhelper);
+        Mechanic::register($account, $mechanic);
         Flash::set("De pechverhelper is aangemaakt.");
-        redirect("/admin/gebruikers.php?tab=pechverhelpers");
+        redirect("/admin/users.php?tab=pechverhelpers");
     }
 }
 
@@ -40,26 +40,26 @@ $active = "Gebruikers";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= e(url("/admin/gebruikers.php?tab=pechverhelpers")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/admin/users.php?tab=pechverhelpers")) ?>" aria-label="Terug">‹</a>
     <h1>Nieuwe pechverhelper</h1>
 </header>
 <main class="content">
     <?php foreach ($errors as $error): ?>
-        <div class="alert alert-danger"><?= e($error) ?></div>
+        <div class="alert alert-danger"><?= escape_html($error) ?></div>
     <?php endforeach; ?>
 
     <form method="post" class="stack">
         <?= Csrf::field() ?>
         <div class="row">
             <label class="field">Voornaam
-                <input class="input" name="firstname" value="<?= e($old["firstname"]) ?>" maxlength="100" required>
+                <input class="input" name="firstname" value="<?= escape_html($formValues["firstname"]) ?>" maxlength="100" required>
             </label>
             <label class="field">Achternaam
-                <input class="input" name="lastname" value="<?= e($old["lastname"]) ?>" maxlength="100" required>
+                <input class="input" name="lastname" value="<?= escape_html($formValues["lastname"]) ?>" maxlength="100" required>
             </label>
         </div>
         <label class="field">E-mail
-            <input class="input" type="email" name="email" value="<?= e($old["email"]) ?>" maxlength="255" required>
+            <input class="input" type="email" name="email" value="<?= escape_html($formValues["email"]) ?>" maxlength="255" required>
         </label>
         <label class="field">Tijdelijk wachtwoord
             <input class="input" type="password" name="password" minlength="8" maxlength="72" required

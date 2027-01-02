@@ -22,12 +22,12 @@ $extraCallConfirmed = false;
 $extraCallNumber = null;
 $extraCallPriceExcl = 0.0;
 $extraCallPriceIncl = 0.0;
-$old = ["vehicle_id" => "", "description" => "", "address" => "", "latitude" => "", "longitude" => ""];
+$formValues = ["vehicle_id" => "", "description" => "", "address" => "", "latitude" => "", "longitude" => ""];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Csrf::check();
-    foreach ($old as $field => $value) {
-        $old[$field] = post($field);
+    foreach ($formValues as $field => $value) {
+        $formValues[$field] = post($field);
     }
     $extraCallConfirmed = post("confirm_extra_call") === "1";
 
@@ -44,13 +44,13 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     $call = new Call();
-    attempt($errors, "description", fn() => $call->setDescription(post("description")));
-    attempt($errors, "address", fn() => $call->setAddress(post("address")));
-    attempt($errors, "location", fn() => $call->setLocation(post("latitude"), post("longitude")));
+    validate_field($errors, "description", fn() => $call->setDescription(post("description")));
+    validate_field($errors, "address", fn() => $call->setAddress(post("address")));
+    validate_field($errors, "location", fn() => $call->setLocation(post("latitude"), post("longitude")));
 
     if (!$errors) {
         $placed = false;
-        attempt($errors, "location", function () use ($call, $subscription, $extraCallConfirmed, &$placed): void {
+        validate_field($errors, "location", function () use ($call, $subscription, $extraCallConfirmed, &$placed): void {
             $placed = $call->place($subscription, $extraCallConfirmed);
         });
         if (!$errors && !$placed) {
@@ -69,17 +69,17 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         } else {
             Flash::set("Je oproep is verstuurd. Een pechverhelper komt zo snel mogelijk.");
         }
-        redirect("/klant/oproep.php?id=" . (string)$call->getId()); // meteen naar de pagina om je oproep live te volgen (K08)
+        redirect("/customer/call.php?id=" . (string)$call->getId()); // meteen naar de pagina om je oproep live te volgen (K08)
     }
 }
 
 $title = "Pech melden";
 $active = "Home";
-$plain = true;
+$whiteBackground = true;
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= e(url("/klant/home.php")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/customer/home.php")) ?>" aria-label="Terug">‹</a>
     <h1>Pech melden</h1>
 </header>
 <main class="content">
@@ -87,7 +87,7 @@ include_once(__DIR__ . "/../templates/header.php");
         <div class="card center stack-sm">
             <h3>Geen voertuig met lidmaatschap</h3>
             <p class="small muted">Je kan enkel pechhulp vragen voor een voertuig met een actief lidmaatschap.</p>
-            <a class="btn btn-primary" href="<?= e(url("/klant/voertuigen.php")) ?>">Naar mijn voertuigen</a>
+            <a class="btn btn-primary" href="<?= escape_html(url("/customer/vehicles.php")) ?>">Naar mijn voertuigen</a>
         </div>
     <?php else: ?>
         <form method="post" class="stack" novalidate>
@@ -95,9 +95,9 @@ include_once(__DIR__ . "/../templates/header.php");
 
             <?php if ($showExtraCallWarning): ?>
                 <div class="alert alert-warning" role="alert">
-                    Dit is je <?= e((string)$extraCallNumber) ?>e oproep, die kost
-                    <?= e(euro($extraCallPriceExcl)) ?> excl. btw
-                    (<?= e(euro($extraCallPriceIncl)) ?> incl.).
+                    Dit is je <?= escape_html((string)$extraCallNumber) ?>e oproep, die kost
+                    <?= escape_html(euro($extraCallPriceExcl)) ?> excl. btw
+                    (<?= escape_html(euro($extraCallPriceIncl)) ?> incl.).
                 </div>
                 <label class="field">
                     <span>
@@ -110,29 +110,29 @@ include_once(__DIR__ . "/../templates/header.php");
 
             <label class="field">Voertuig
                 <select class="input <?= isset($errors["vehicle_id"]) ? "is-invalid" : "" ?>" name="vehicle_id" required>
-                    <option value="" disabled <?= $old["vehicle_id"] === "" ? "selected" : "" ?>>Kies je voertuig</option>
+                    <option value="" disabled <?= $formValues["vehicle_id"] === "" ? "selected" : "" ?>>Kies je voertuig</option>
                     <?php foreach ($vehicles as $vehicle): ?>
-                        <option value="<?= e($vehicle->getId()) ?>" <?= $old["vehicle_id"] === (string)$vehicle->getId() ? "selected" : "" ?>>
-                            <?= e($vehicle->getLicensePlate() . " · " . $vehicle->getBrand() . " " . $vehicle->getModel()) ?>
+                        <option value="<?= escape_html($vehicle->getId()) ?>" <?= $formValues["vehicle_id"] === (string)$vehicle->getId() ? "selected" : "" ?>>
+                            <?= escape_html($vehicle->getLicensePlate() . " · " . $vehicle->getBrand() . " " . $vehicle->getModel()) ?>
                         </option>
                     <?php endforeach; ?>
                 </select>
                 <?php if (isset($errors["vehicle_id"])): ?>
-                    <span class="field-error"><?= e($errors["vehicle_id"]) ?></span>
+                    <span class="field-error"><?= escape_html($errors["vehicle_id"]) ?></span>
                 <?php endif; ?>
             </label>
 
             <label class="field">Wat is er aan de hand?
                 <textarea class="input <?= isset($errors["description"]) ? "is-invalid" : "" ?>" name="description"
-                          maxlength="1000" required placeholder="Bv. auto start niet meer, lampjes branden wel."><?= e($old["description"]) ?></textarea>
+                          maxlength="1000" required placeholder="Bv. auto start niet meer, lampjes branden wel."><?= escape_html($formValues["description"]) ?></textarea>
                 <?php if (isset($errors["description"])): ?>
-                    <span class="field-error"><?= e($errors["description"]) ?></span>
+                    <span class="field-error"><?= escape_html($errors["description"]) ?></span>
                 <?php endif; ?>
             </label>
 
-            <!-- GPS-coördinaten: worden ingevuld door assets/js/locatie.js -->
-            <input type="hidden" name="latitude" value="<?= e($old["latitude"]) ?>">
-            <input type="hidden" name="longitude" value="<?= e($old["longitude"]) ?>">
+            <!-- GPS-coördinaten: worden ingevuld door assets/js/location.js -->
+            <input type="hidden" name="latitude" value="<?= escape_html($formValues["latitude"]) ?>">
+            <input type="hidden" name="longitude" value="<?= escape_html($formValues["longitude"]) ?>">
             <div class="stack-sm">
                 <button class="btn btn-secondary" type="button" id="use-location">📍 Gebruik mijn locatie</button>
                 <p class="small muted" id="location-status" role="status"></p>
@@ -140,12 +140,12 @@ include_once(__DIR__ . "/../templates/header.php");
 
             <label class="field">Adres of plaats
                 <input class="input <?= isset($errors["address"]) || isset($errors["location"]) ? "is-invalid" : "" ?>" name="address"
-                       value="<?= e($old["address"]) ?>" maxlength="255" placeholder="Bv. E40 richting Brussel, ter hoogte van Aalter">
+                       value="<?= escape_html($formValues["address"]) ?>" maxlength="255" placeholder="Bv. E40 richting Brussel, ter hoogte van Aalter">
                 <?php if (isset($errors["address"])): ?>
-                    <span class="field-error"><?= e($errors["address"]) ?></span>
+                    <span class="field-error"><?= escape_html($errors["address"]) ?></span>
                 <?php endif; ?>
                 <?php if (isset($errors["location"])): ?>
-                    <span class="field-error"><?= e($errors["location"]) ?></span>
+                    <span class="field-error"><?= escape_html($errors["location"]) ?></span>
                 <?php endif; ?>
             </label>
 
@@ -155,5 +155,5 @@ include_once(__DIR__ . "/../templates/header.php");
         </form>
     <?php endif; ?>
 </main>
-<script src="<?= e(url("/assets/js/locatie.js")) ?>"></script>
+<script src="<?= escape_html(url("/assets/js/location.js")) ?>"></script>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

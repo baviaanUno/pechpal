@@ -6,8 +6,8 @@ use PechPal\Interfaces\iPerson;
 use PechPal\Interfaces\iSaveable;
 use PechPal\Traits\HasName;
 
-/** Pechverhelper (tabel mechanics) */
-class Pechverhelper implements iPerson, iSaveable
+/** Mechanic: een pechverhelper (tabel mechanics) */
+class Mechanic implements iPerson, iSaveable
 {
     use HasName;
 
@@ -92,15 +92,15 @@ class Pechverhelper implements iPerson, iSaveable
     }
 
     /** Nieuwe pechverhelper: account en profiel samen opslaan (alles of niets) */
-    public static function register(Account $account, Pechverhelper $pechverhelper): void
+    public static function register(Account $account, Mechanic $mechanic): void
     {
         $conn = Db::getConnection();
         $conn->beginTransaction();
         try {
             $account->setRole("pechverhelper");
             $account->save();
-            $pechverhelper->setAccountId($account->getId());
-            $pechverhelper->save();
+            $mechanic->setAccountId($account->getId());
+            $mechanic->save();
             $conn->commit();
         } catch (\Throwable $e) {
             $conn->rollBack();
@@ -119,7 +119,7 @@ class Pechverhelper implements iPerson, iSaveable
     }
 
     /** Het aantal oproepen dat deze pechverhelper heeft afgesloten */
-    public function completedCallsCount(): int
+    public function countCompletedCalls(): int
     {
         if ($this->id === null) {
             throw new \DomainException("Deze pechverhelper is niet opgeslagen.");
@@ -133,7 +133,7 @@ class Pechverhelper implements iPerson, iSaveable
     }
 
     /** De pechverhelper bij het ingelogde account (null als dat account geen pechverhelper is) */
-    public static function findByAccountId(int $accountId): ?Pechverhelper
+    public static function findByAccountId(int $accountId): ?Mechanic
     {
         $stmt = Db::getConnection()->prepare("SELECT mechanics.id, mechanics.account_id, mechanics.firstname,
                                                      mechanics.lastname, mechanics.status, mechanics.active, mechanics.picture,
@@ -150,7 +150,7 @@ class Pechverhelper implements iPerson, iSaveable
     }
 
     /** Eén pechverhelper zoeken (null als die niet bestaat) */
-    public static function findById(int $id): ?Pechverhelper
+    public static function findById(int $id): ?Mechanic
     {
         $stmt = Db::getConnection()->prepare("SELECT * FROM mechanics WHERE id = :id");
         $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
@@ -169,12 +169,12 @@ class Pechverhelper implements iPerson, iSaveable
         $conn = Db::getConnection();
         $conn->beginTransaction();
         try {
-            $pechverhelper = self::findByIdForUpdate($this->id);
-            if ($pechverhelper === null) {
+            $mechanic = self::findByIdForUpdate($this->id);
+            if ($mechanic === null) {
                 throw new \DomainException("Deze pechverhelper bestaat niet meer.");
             }
 
-            if ($pechverhelper->hasActiveCall()) {
+            if ($mechanic->hasActiveCall()) {
                 throw new \DomainException("Deze pechverhelper heeft nog een lopende oproep en kan niet gedeactiveerd worden.");
             }
 
@@ -203,8 +203,8 @@ class Pechverhelper implements iPerson, iSaveable
         $conn = Db::getConnection();
         $conn->beginTransaction();
         try {
-            $pechverhelper = self::findByIdForUpdate($this->id);
-            if ($pechverhelper === null) {
+            $mechanic = self::findByIdForUpdate($this->id);
+            if ($mechanic === null) {
                 throw new \DomainException("Deze pechverhelper bestaat niet meer.");
             }
 
@@ -256,7 +256,7 @@ class Pechverhelper implements iPerson, iSaveable
      * Zo kan dezelfde pechverhelper niet in twee tabbladen tegelijk twee oproepen aannemen.
      * Enkel gebruiken binnen een transactie (zie Call::accept()).
      */
-    public static function findByIdForUpdate(int $id): ?Pechverhelper
+    public static function findByIdForUpdate(int $id): ?Mechanic
     {
         $stmt = Db::getConnection()->prepare("SELECT * FROM mechanics WHERE id = :id FOR UPDATE");
         $stmt->bindValue(":id", $id, \PDO::PARAM_INT);
@@ -266,17 +266,17 @@ class Pechverhelper implements iPerson, iSaveable
     }
 
     /** Maakt een object van een rij uit de database (zonder de controles van de setters) */
-    protected static function fromRow(array $row): Pechverhelper
+    protected static function fromRow(array $row): Mechanic
     {
-        $pechverhelper = new Pechverhelper();
-        $pechverhelper->id = (int)$row["id"];
-        $pechverhelper->accountId = (int)$row["account_id"];
-        $pechverhelper->firstname = $row["firstname"];
-        $pechverhelper->lastname = $row["lastname"];
-        $pechverhelper->status = $row["status"];
-        $pechverhelper->active = (bool)$row["active"];
-        $pechverhelper->email = $row["email"] ?? null;
-        $pechverhelper->picture = $row["picture"] ?? null;
-        return $pechverhelper;
+        $mechanic = new Mechanic();
+        $mechanic->id = (int)$row["id"];
+        $mechanic->accountId = (int)$row["account_id"];
+        $mechanic->firstname = $row["firstname"];
+        $mechanic->lastname = $row["lastname"];
+        $mechanic->status = $row["status"];
+        $mechanic->active = (bool)$row["active"];
+        $mechanic->email = $row["email"] ?? null;
+        $mechanic->picture = $row["picture"] ?? null;
+        return $mechanic;
     }
 }

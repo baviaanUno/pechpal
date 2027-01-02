@@ -52,6 +52,21 @@ Elke push naar `main` wordt automatisch online gezet.
    Wil je ze bewaren, koppel dan een Railway **Volume** aan `/var/www/html/uploads`.
 
 
+## Mappen
+
+| Map | Inhoud |
+| --- | --- |
+| `customer/` | pagina's van de klant |
+| `mechanic/` | pagina's van de pechverhelper |
+| `admin/` | pagina's van de medewerker en de admin |
+| `api/` | JSON voor de AJAX-functies (fetch) |
+| `classes/PechPal/` | de klassen (OOP), automatisch geladen door Composer |
+| `templates/` | stukken HTML die op meerdere pagina's terugkomen |
+| `assets/` | CSS en JavaScript |
+| `database/` | `schema.sql`, demo-data en het installatiescript |
+
+Alle bestanden, klassen, functies en variabelen hebben een Engelse naam. De teksten voor de gebruiker zijn Nederlands. De afspraken staan in `AGENTS.md`.
+
 ## Demo-accounts
 
 Wachtwoord voor allemaal: `Pechpal123!`

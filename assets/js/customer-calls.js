@@ -11,7 +11,7 @@ document.addEventListener("DOMContentLoaded", () => {
     );
 
     async function updateCustomerCalls() {
-        // Tabblad niet zichtbaar: niets ophalen, dat spaart de server (zoals in open-oproepen.js)
+        // Tabblad niet zichtbaar: niets ophalen, dat spaart de server (zoals in open-calls.js)
         if (document.hidden) {
             return;
         }

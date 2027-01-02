@@ -8,7 +8,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Er ging iets mis · PechPal</title>
-    <link rel="stylesheet" href="<?= e(url("/assets/css/app.css")) ?>">
+    <link rel="stylesheet" href="<?= escape_html(url("/assets/css/app.css")) ?>">
 </head>
 <body class="bg-surface">
 <div class="screen">
@@ -16,9 +16,9 @@
         <h1>Er ging iets mis</h1>
         <p class="muted">Probeer het later opnieuw. Blijft het misgaan, contacteer dan PechPal.</p>
         <?php if ($details !== null): ?>
-            <div class="alert alert-danger small"><?= e($details) ?></div>
+            <div class="alert alert-danger small"><?= escape_html($details) ?></div>
         <?php endif; ?>
-        <a class="btn btn-primary" href="<?= e(url("/index.php")) ?>">Terug naar de startpagina</a>
+        <a class="btn btn-primary" href="<?= escape_html(url("/index.php")) ?>">Terug naar de startpagina</a>
     </main>
 </div>
 </body>
