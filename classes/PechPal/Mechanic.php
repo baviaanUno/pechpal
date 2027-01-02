@@ -119,7 +119,7 @@ class Mechanic implements iPerson, iSaveable
     }
 
     /** Het aantal oproepen dat deze pechverhelper heeft afgesloten */
-    public function completedCallsCount(): int
+    public function countCompletedCalls(): int
     {
         if ($this->id === null) {
             throw new \DomainException("Deze pechverhelper is niet opgeslagen.");

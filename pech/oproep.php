@@ -14,7 +14,7 @@ $mechanic = Mechanic::findByAccountId(Auth::accountId());
 $mechanicId = $mechanic?->getId();
 $callId = get_int("id");
 $call = ($mechanicId !== null && $callId !== null)
-    ? Call::findForPechverhelper($callId, $mechanicId)
+    ? Call::findForMechanic($callId, $mechanicId)
     : null;
 if ($call === null) {
     not_found("Deze oproep bestaat niet of is niet aan jou toegewezen.", "/pech/oproepen.php", "Oproepen");
@@ -42,7 +42,7 @@ include_once(__DIR__ . "/../templates/header.php");
     <section class="card stack-sm">
         <h2>Probleem</h2>
         <p class="small"><?= e($call->getDescription()) ?></p>
-        <p class="small muted">Aangevraagd op <?= e(fmt_datetime($call->getTimeRequest())) ?></p>
+        <p class="small muted">Aangevraagd op <?= e(fmt_datetime($call->getTimeRequested())) ?></p>
         <?php if ($mapUrl !== null): ?>
             <p class="small">
                 <a href="<?= e($mapUrl) ?>" target="_blank" rel="noopener noreferrer">

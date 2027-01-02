@@ -21,7 +21,7 @@ $callId = get_int("id");
 $mechanic = Mechanic::findByAccountId(Auth::accountId());
 $mechanicId = $mechanic?->getId();
 $call = ($callId !== null && $mechanicId !== null)
-    ? Call::findForPechverhelper($callId, $mechanicId)
+    ? Call::findForMechanic($callId, $mechanicId)
     : null;
 
 if ($call === null || !$call->isOwnedBy($mechanicId) || !$call->isOpen()) {
@@ -29,7 +29,7 @@ if ($call === null || !$call->isOwnedBy($mechanicId) || !$call->isOpen()) {
 }
 
 try {
-    $call->release($mechanicId, post("reason"));
+    $call->returnToOpen($mechanicId, post("reason"));
 } catch (\InvalidArgumentException | \DomainException $e) {
     Flash::set($e->getMessage(), "danger");
     redirect("/pech/oproep.php?id=" . $callId);

@@ -14,7 +14,7 @@ if ($mechanicId === null) {
     not_found("Je pechverhelperprofiel is niet gevonden.", "/pech/oproepen.php", "Mijn dossier");
 }
 
-$calls = Call::activeForMechanic($mechanicId);
+$calls = Call::allActiveForMechanic($mechanicId);
 
 $title = "Mijn dossier";
 $active = "Mijn dossier";

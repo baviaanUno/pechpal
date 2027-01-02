@@ -10,7 +10,7 @@ use PechPal\Invoice;
 Auth::requireRole("medewerker", "admin");
 
 try {
-    $customerCount = count(Customer::getAll());
+    $customerCount = Customer::countAll();
 } catch (\Throwable $e) {
     error_log($e);
     throw new \Exception("Het aantal klanten kon niet worden opgehaald.");
@@ -24,7 +24,7 @@ try {
 }
 
 try {
-    $unpaidInvoiceCount = Invoice::countUnpaid();
+    $unpaidInvoiceCount = Invoice::countAllUnpaid();
 } catch (\Throwable $e) {
     error_log($e);
     throw new \Exception("Het aantal openstaande facturen kon niet worden opgehaald.");

@@ -29,7 +29,7 @@ $statusLabels = [
     "offline" => "Offline",
 ];
 $statusLabel = $statusLabels[$mechanic->getStatus()] ?? $mechanic->getStatus();
-$completedCallCount = $mechanic->completedCallsCount();
+$completedCallCount = $mechanic->countCompletedCalls();
 
 $title = "Profiel";
 $active = "Profiel";

@@ -13,7 +13,7 @@
 
     <div>
         <h3><?= e($call->getVehicleName()) ?></h3>
-        <p class="small muted"><?= e(fmt_datetime($call->getTimeRequest())) ?></p>
+        <p class="small muted"><?= e(fmt_datetime($call->getTimeRequested())) ?></p>
     </div>
 
     <p class="small"><?= e($call->getDescription()) ?></p>
@@ -31,7 +31,7 @@
     <?php if ($call->isExtra()): ?>
         <div class="between small">
             <span class="muted">Extra oproep</span>
-            <strong>+<?= e(euro($call->getPriceCustomer())) ?> excl. btw</strong>
+            <strong>+<?= e(euro($call->getCustomerPrice())) ?> excl. btw</strong>
         </div>
     <?php endif; ?>
 

@@ -22,7 +22,7 @@ $callId = get_int("id");
 $mechanic = Mechanic::findByAccountId(Auth::accountId());
 $mechanicId = $mechanic?->getId();
 $call = ($callId !== null && $mechanicId !== null)
-    ? Call::findForPechverhelper($callId, $mechanicId)
+    ? Call::findForMechanic($callId, $mechanicId)
     : null;
 
 if (
@@ -45,7 +45,7 @@ $cleanupUploads = static function () use (&$uploadedFiles): void {
 };
 
 try {
-    $uploadedFiles["picture"] = Upload::save($_FILES["picture"] ?? null);
+    $uploadedFiles["picture"] = Upload::saveImage($_FILES["picture"] ?? null);
     $uploadedFiles["signature"] = Upload::saveSignatureDataUrl(post("signature"));
     $call->close($mechanicId, $uploadedFiles["picture"], $uploadedFiles["signature"]);
 } catch (\InvalidArgumentException | \DomainException $e) {

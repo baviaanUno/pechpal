@@ -30,10 +30,10 @@ class Call implements iSaveable
     protected ?float $latitude = null;
     protected ?float $longitude = null;
     protected string $status = "open";
-    protected float $costCompany = 0;
+    protected float $companyCost = 0;
     protected bool $isExtra = false;
-    protected float $priceCustomer = 0;
-    protected string $timeRequest = "";
+    protected float $customerPrice = 0;
+    protected string $timeRequested = "";
     protected ?int $mechanicId = null;       // null zolang niemand de oproep aannam
     protected ?string $timeAccepted = null;
     protected ?string $timeClosed = null;      // null zolang de oproep niet afgesloten is
@@ -99,15 +99,15 @@ class Call implements iSaveable
     }
 
     /** Wat de klant betaalt voor deze oproep: 0 of 80 € (extra oproep), excl. btw */
-    public function getPriceCustomer(): float
+    public function getCustomerPrice(): float
     {
-        return $this->priceCustomer;
+        return $this->customerPrice;
     }
 
     /** Wanneer de oproep geplaatst werd, bv. "2026-12-06 14:05:00" */
-    public function getTimeRequest(): string
+    public function getTimeRequested(): string
     {
-        return $this->timeRequest;
+        return $this->timeRequested;
     }
 
     /** Wanneer een pechverhelper de oproep aannam (null zolang ze open is) */
@@ -258,8 +258,8 @@ class Call implements iSaveable
 
             $this->subscriptionId = $subscriptionId;
             $this->status = "open";
-            $this->costCompany = $tariff->getCallCost();
-            $this->priceCustomer = $this->isExtra ? $tariff->getExtraCallPrice() : 0.0;
+            $this->companyCost = $tariff->getCallCost();
+            $this->customerPrice = $this->isExtra ? $tariff->getExtraCallPrice() : 0.0;
             $this->save();
 
             if ($this->isExtra) {
@@ -267,7 +267,7 @@ class Call implements iSaveable
                 $invoice->setCustomerId($subscription->getCustomerId())
                     ->setCallId($this->id)
                     ->setType("supplement")
-                    ->setAmountExcl($this->priceCustomer)
+                    ->setAmountExcl($this->customerPrice)
                     ->setVatPct($tariff->getVatPct())
                     ->save();
             }
@@ -297,8 +297,8 @@ class Call implements iSaveable
         $stmt->bindValue(":description", $this->description);
         $stmt->bindValue(":status", $this->status);
         $stmt->bindValue(":is_extra", (int)$this->isExtra, \PDO::PARAM_INT);
-        $stmt->bindValue(":price_customer", $this->priceCustomer);
-        $stmt->bindValue(":cost_company", $this->costCompany);
+        $stmt->bindValue(":price_customer", $this->customerPrice);
+        $stmt->bindValue(":cost_company", $this->companyCost);
         $stmt->bindValue(":time_request", date("Y-m-d H:i:s"));
         $stmt->execute();
         $this->id = (int)$conn->lastInsertId();
@@ -368,7 +368,7 @@ class Call implements iSaveable
      * Alles zit in één transactie: de reden wordt bewaard, de oproep wordt open
      * en de pechverhelper beschikbaar, of geen van die wijzigingen wordt gedaan.
      */
-    public function release(int $mechanicId, string $reason): void
+    public function returnToOpen(int $mechanicId, string $reason): void
     {
         if ($this->id === null) {
             throw new \DomainException("Deze oproep kan niet meer geannuleerd worden.");
@@ -508,7 +508,7 @@ class Call implements iSaveable
     }
 
     /** Een oproep zoeken die van deze pechverhelper is of nog door niemand werd aangenomen */
-    public static function findForPechverhelper(int $id, int $mechanicId): ?Call
+    public static function findForMechanic(int $id, int $mechanicId): ?Call
     {
         $stmt = Db::getConnection()->prepare(self::selectSql() . "
              WHERE c.id = :id
@@ -536,7 +536,7 @@ class Call implements iSaveable
      * Wat een pechverhelper over een open oproep mag zien, als array (wordt JSON in api/open_calls.php).
      * Bewust NIET: kostprijs voor de firma, prijs voor de klant of gegevens van de klant.
      */
-    public function toArrayForPechverhelper(): array
+    public function toArrayForMechanic(): array
     {
         return [
             "id" => $this->id,
@@ -546,7 +546,7 @@ class Call implements iSaveable
             "address" => $this->address,
             "latitude" => $this->latitude,
             "longitude" => $this->longitude,
-            "time" => date("H:i", strtotime($this->timeRequest)),
+            "time" => date("H:i", strtotime($this->timeRequested)),
         ];
     }
 
@@ -590,7 +590,7 @@ class Call implements iSaveable
     }
 
     /** @return Call[] alle oproepen die nog niemand aannam (P01), wie het langst wacht eerst */
-    public static function openCalls(): array
+    public static function allOpen(): array
     {
         $stmt = Db::getConnection()->prepare(self::selectSql() . "
              WHERE c.status = 'open'
@@ -600,7 +600,7 @@ class Call implements iSaveable
     }
 
     /** @return Call[] lopende oproepen van één pechverhelper, nieuwste aangenomen oproep eerst */
-    public static function activeForMechanic(int $mechanicId): array
+    public static function allActiveForMechanic(int $mechanicId): array
     {
         $stmt = Db::getConnection()->prepare(self::selectSql() . "
              WHERE c.mechanic_id = :mechanic_id
@@ -612,7 +612,7 @@ class Call implements iSaveable
     }
 
     /** Het aantal oproepen dat is afgehandeld */
-    public static function getAllDone(): int
+    public static function countCompleted(): int
     {
         $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM calls WHERE status = :status");
         $stmt->bindValue(":status", "afgesloten");
@@ -688,10 +688,10 @@ class Call implements iSaveable
         $call->latitude = $row["latitude"] !== null ? (float)$row["latitude"] : null;
         $call->longitude = $row["longitude"] !== null ? (float)$row["longitude"] : null;
         $call->status = $row["status"];
-        $call->costCompany = (float)$row["cost_company"];
+        $call->companyCost = (float)$row["cost_company"];
         $call->isExtra = (bool)$row["is_extra"];
-        $call->priceCustomer = (float)$row["price_customer"];
-        $call->timeRequest = $row["time_request"];
+        $call->customerPrice = (float)$row["price_customer"];
+        $call->timeRequested = $row["time_request"];
         $call->mechanicId = $row["mechanic_id"] !== null ? (int)$row["mechanic_id"] : null;
         $call->timeAccepted = $row["time_accepted"];
         $call->timeClosed = $row["time_closed"];

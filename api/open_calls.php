@@ -7,6 +7,6 @@ use PechPal\Call;
 
 Auth::requireRole("pechverhelper"); // anders: {"error": "Geen toegang"} met code 403
 
-$calls = array_map(fn($call) => $call->toArrayForPechverhelper(), Call::openCalls());
+$calls = array_map(fn($call) => $call->toArrayForMechanic(), Call::allOpen());
 
 json(["calls" => $calls]);

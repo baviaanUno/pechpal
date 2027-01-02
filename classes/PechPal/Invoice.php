@@ -248,7 +248,7 @@ class Invoice implements iSaveable
         return $row ? self::fromRow($row) : null;
     }
 
-    public static function countUnpaid(): int
+    public static function countAllUnpaid(): int
     {
         $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM invoices WHERE paid = 0");
         $stmt->execute();
@@ -291,7 +291,7 @@ class Invoice implements iSaveable
     }
 
     /** @return array<int, array<string, mixed>> Facturen inclusief klantnaam */
-    public static function getByStatus(?string $status = null): array
+    public static function allByStatus(?string $status = null): array
     {
         if ($status !== null && !in_array($status, ["openstaand", "betaald"], true)) {
             throw new \Exception("Onbekende factuurstatus.");
@@ -313,7 +313,7 @@ class Invoice implements iSaveable
         return $stmt->fetchAll();
     }
 
-    public static function markAsPaid(int $id): bool
+    public static function markAsPaidById(int $id): bool
     {
         if ($id <= 0) {
             throw new \Exception("Ongeldige factuur.");

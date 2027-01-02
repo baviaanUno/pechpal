@@ -51,7 +51,7 @@ if ($tab === "pechverhelpers") {
     $mechanics = Mechanic::getOverview($search);
 } else {
     $customers = Customer::getOverview($search);
-    $totalCustomers = count(Customer::getAll()); // alle klanten, los van de zoekopdracht
+    $totalCustomers = Customer::countAll(); // alle klanten, los van de zoekopdracht
 }
 
 $title = "Gebruikers";

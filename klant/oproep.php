@@ -25,7 +25,7 @@ $steps = [
 // Op welke stap staan we? false bij "geannuleerd": die staat niet in de tijdlijn
 $currentIndex = array_search($call->getStatus(), array_keys($steps), true);
 $times = [
-    "open" => date("H:i", strtotime($call->getTimeRequest())),
+    "open" => date("H:i", strtotime($call->getTimeRequested())),
     "aangenomen" => $call->getTimeAccepted() !== null ? date("H:i", strtotime($call->getTimeAccepted())) : "",
     "onderweg" => "",
     "afgesloten" => $call->getTimeClosed() !== null ? date("H:i", strtotime($call->getTimeClosed())) : "",
@@ -93,7 +93,7 @@ include_once(__DIR__ . "/../templates/header.php");
         </div>
         <div class="between small">
             <span class="muted">Aangevraagd op</span>
-            <strong><?= e(fmt_datetime($call->getTimeRequest())) ?></strong>
+            <strong><?= e(fmt_datetime($call->getTimeRequested())) ?></strong>
         </div>
     </section>
 </main>

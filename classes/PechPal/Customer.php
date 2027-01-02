@@ -84,12 +84,12 @@ class Customer implements iPerson, iSaveable
         return $row ? self::fromRow($row) : null;
     }
 
-    /** @return Customer[] alle geregistreerde klanten */
-    public static function getAll(): array
+    /** Het aantal geregistreerde klanten (de database telt, zonder alle klanten in te laden) */
+    public static function countAll(): int
     {
-        $stmt = Db::getConnection()->prepare("SELECT * FROM customers");
+        $stmt = Db::getConnection()->prepare("SELECT COUNT(*) FROM customers");
         $stmt->execute();
-        return array_map([self::class, "fromRow"], $stmt->fetchAll());
+        return (int)$stmt->fetchColumn();
     }
 
     /** Gemiddeld aantal niet-geannuleerde oproepen per geregistreerde klant */

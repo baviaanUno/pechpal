@@ -4,7 +4,7 @@ namespace PechPal;
 
 class Db
 {
-    private static ?\PDO $conn = null;
+    private static ?\PDO $connection = null;
     private static array $settings = [];
 
     /** Wordt één keer aangeroepen in bootstrap.php met $config["db"] (lokaal of online) */
@@ -16,10 +16,10 @@ class Db
     /** Eén gedeelde databaseverbinding voor de hele pagina */
     public static function getConnection(): \PDO
     {
-        if (self::$conn === null) {
+        if (self::$connection === null) {
             $db = self::$settings;
             $port = (int)($db["port"] ?? 3306);
-            self::$conn = new \PDO(
+            self::$connection = new \PDO(
                 "mysql:host={$db['host']};port={$port};dbname={$db['name']};charset=utf8mb4",
                 $db["user"],
                 $db["pass"],
@@ -30,6 +30,6 @@ class Db
                 ]
             );
         }
-        return self::$conn;
+        return self::$connection;
     }
 }

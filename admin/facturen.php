@@ -28,7 +28,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         throw new \Exception("Ongeldige factuur.");
     }
 
-    if (Invoice::markAsPaid($invoiceId)) {
+    if (Invoice::markAsPaidById($invoiceId)) {
         Flash::set("Factuur #" . $invoiceId . " is als betaald gemarkeerd.");
     } else {
         Flash::set("Deze factuur bestaat niet of is al betaald.", "warning");
@@ -46,7 +46,7 @@ try {
 }
 
 try {
-    $invoices = Invoice::getByStatus($status);
+    $invoices = Invoice::allByStatus($status);
 } catch (\Throwable $e) {
     error_log($e);
     throw new \Exception("De facturen konden niet worden opgehaald.");
