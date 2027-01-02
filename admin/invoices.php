@@ -8,12 +8,12 @@ use PechPal\Invoice;
 
 Auth::requireRole("medewerker", "admin");
 
-$status = null;
+$invoiceStatus = null;
 if (array_key_exists("status", $_GET)) {
     if (!is_string($_GET["status"]) || !in_array($_GET["status"], ["openstaand", "betaald"], true)) {
         throw new \Exception("Ongeldige factuurstatus.");
     }
-    $status = $_GET["status"];
+    $invoiceStatus = $_GET["status"];
 }
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -34,7 +34,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         Flash::set("Deze factuur bestaat niet of is al betaald.", "warning");
     }
 
-    $filterUrl = "/admin/invoices.php" . ($status === null ? "" : "?status=" . rawurlencode($status));
+    $filterUrl = "/admin/invoices.php" . ($invoiceStatus === null ? "" : "?status=" . rawurlencode($invoiceStatus));
     redirect($filterUrl);
 }
 
@@ -46,7 +46,7 @@ try {
 }
 
 try {
-    $invoices = Invoice::allByStatus($status);
+    $invoices = Invoice::allByStatus($invoiceStatus);
 } catch (\Throwable $e) {
     error_log($e);
     throw new \Exception("De facturen konden niet worden opgehaald.");
@@ -78,11 +78,11 @@ include_once(__DIR__ . "/../templates/header.php");
     </div>
 
     <nav class="row" aria-label="Facturen filter">
-        <a class="<?= escape_html($status === null ? "btn btn-primary" : "btn btn-secondary") ?>"
+        <a class="<?= escape_html($invoiceStatus === null ? "btn btn-primary" : "btn btn-secondary") ?>"
            href="<?= escape_html(url("/admin/invoices.php")) ?>">Alle</a>
-        <a class="<?= escape_html($status === "openstaand" ? "btn btn-primary" : "btn btn-secondary") ?>"
+        <a class="<?= escape_html($invoiceStatus === "openstaand" ? "btn btn-primary" : "btn btn-secondary") ?>"
            href="<?= escape_html(url("/admin/invoices.php?status=openstaand")) ?>">Openstaand</a>
-        <a class="<?= escape_html($status === "betaald" ? "btn btn-primary" : "btn btn-secondary") ?>"
+        <a class="<?= escape_html($invoiceStatus === "betaald" ? "btn btn-primary" : "btn btn-secondary") ?>"
            href="<?= escape_html(url("/admin/invoices.php?status=betaald")) ?>">Betaald</a>
     </nav>
 
@@ -103,7 +103,7 @@ include_once(__DIR__ . "/../templates/header.php");
                 <p class="small muted"><?= escape_html(ucfirst($invoice["type"])) ?> · <?= escape_html(format_date($invoice["invoice_date"])) ?></p>
                 <p><strong><?= escape_html(euro((float) $invoice["amount_incl"])) ?></strong></p>
                 <?php if ((int) $invoice["paid"] !== 1): ?>
-                    <form method="post" action="<?= escape_html(url("/admin/invoices.php" . ($status === null ? "" : "?status=" . rawurlencode($status)))) ?>">
+                    <form method="post" action="<?= escape_html(url("/admin/invoices.php" . ($invoiceStatus === null ? "" : "?status=" . rawurlencode($invoiceStatus)))) ?>">
                         <?= Csrf::field() ?>
                         <input type="hidden" name="action" value="mark_paid">
                         <input type="hidden" name="invoice_id" value="<?= escape_html((string) $invoice["id"]) ?>">

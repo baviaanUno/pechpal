@@ -6,8 +6,8 @@
  * @var array|null       $price     Subscription::calculatePrice() voor dit voertuig, of null
  * @var bool             $showEdit  true = potloodje om te bewerken (Mijn voertuigen)
  */
-$used = $vehicle->getCallsUsed();
-$percent = min(100, (int)round($used / max(1, $maxCalls) * 100));
+$callsUsed = $vehicle->getCallsUsed();
+$callsUsedPercent = min(100, (int)round($callsUsed / max(1, $maxCalls) * 100));
 ?>
 <article class="card stack-sm">
     <div class="between">
@@ -42,10 +42,10 @@ $percent = min(100, (int)round($used / max(1, $maxCalls) * 100));
         </div>
         <div class="between small">
             <span class="muted">Oproepen dit jaar</span>
-            <strong><?= escape_html($used . " / " . $maxCalls) ?></strong>
+            <strong><?= escape_html($callsUsed . " / " . $maxCalls) ?></strong>
         </div>
-        <div class="progress" role="progressbar" aria-valuenow="<?= escape_html($used) ?>" aria-valuemin="0" aria-valuemax="<?= escape_html($maxCalls) ?>">
-            <span style="width: <?= escape_html($percent) ?>%" class="<?= $used >= $maxCalls ? "full" : "" ?>"></span>
+        <div class="progress" role="progressbar" aria-valuenow="<?= escape_html($callsUsed) ?>" aria-valuemin="0" aria-valuemax="<?= escape_html($maxCalls) ?>">
+            <span style="width: <?= escape_html($callsUsedPercent) ?>%" class="<?= $callsUsed >= $maxCalls ? "full" : "" ?>"></span>
         </div>
     <?php else: ?>
         <?php if ($vehicle->getLastEndDate() !== null): ?>

@@ -11,11 +11,11 @@ use PechPal\Mechanic;
 Auth::requireRole("admin");
 
 $errors = [];
-$old = ["firstname" => "", "lastname" => "", "email" => ""];
+$formValues = ["firstname" => "", "lastname" => "", "email" => ""];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Csrf::check();
-    $old = ["firstname" => post("firstname"), "lastname" => post("lastname"), "email" => post("email")];
+    $formValues = ["firstname" => post("firstname"), "lastname" => post("lastname"), "email" => post("email")];
 
     $account = new Account();
     $mechanic = new Mechanic();
@@ -52,14 +52,14 @@ include_once(__DIR__ . "/../templates/header.php");
         <?= Csrf::field() ?>
         <div class="row">
             <label class="field">Voornaam
-                <input class="input" name="firstname" value="<?= escape_html($old["firstname"]) ?>" maxlength="100" required>
+                <input class="input" name="firstname" value="<?= escape_html($formValues["firstname"]) ?>" maxlength="100" required>
             </label>
             <label class="field">Achternaam
-                <input class="input" name="lastname" value="<?= escape_html($old["lastname"]) ?>" maxlength="100" required>
+                <input class="input" name="lastname" value="<?= escape_html($formValues["lastname"]) ?>" maxlength="100" required>
             </label>
         </div>
         <label class="field">E-mail
-            <input class="input" type="email" name="email" value="<?= escape_html($old["email"]) ?>" maxlength="255" required>
+            <input class="input" type="email" name="email" value="<?= escape_html($formValues["email"]) ?>" maxlength="255" required>
         </label>
         <label class="field">Tijdelijk wachtwoord
             <input class="input" type="password" name="password" minlength="8" maxlength="72" required

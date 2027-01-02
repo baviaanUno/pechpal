@@ -14,11 +14,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Auth::requireRole("admin");
     Csrf::check();
 
-    $id = get_int("id");
-    if ($id === null) {
+    $mechanicId = get_int("id");
+    if ($mechanicId === null) {
         not_found("Deze pechverhelper bestaat niet.", "/admin/users.php?tab=pechverhelpers", "Gebruikers");
     }
-    $mechanic = Mechanic::findById($id);
+    $mechanic = Mechanic::findById($mechanicId);
     if ($mechanic === null) {
         not_found("Deze pechverhelper bestaat niet.", "/admin/users.php?tab=pechverhelpers", "Gebruikers");
     }
@@ -41,8 +41,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     redirect("/admin/users.php?tab=pechverhelpers");
 }
 
-// Wat de admin in de zoekbalk typte staat in de URL: users.php?zoek=sarah
-$search = is_string($_GET["zoek"] ?? null) ? trim($_GET["zoek"]) : "";
+// Wat de admin in de zoekbalk typte staat in de URL: users.php?search=sarah
+$search = is_string($_GET["search"] ?? null) ? trim($_GET["search"]) : "";
 $tab = is_string($_GET["tab"] ?? null) && $_GET["tab"] === "pechverhelpers"
     ? "pechverhelpers"
     : "klanten";
@@ -64,10 +64,10 @@ include_once(__DIR__ . "/../templates/header.php");
 <main class="content">
     <nav class="row" aria-label="Gebruikerscategorie">
         <a class="<?= escape_html($tab === "klanten" ? "btn btn-primary" : "btn btn-secondary") ?>"
-           href="<?= escape_html(url("/admin/users.php?tab=klanten&zoek=" . rawurlencode($search))) ?>"
+           href="<?= escape_html(url("/admin/users.php?tab=klanten&search=" . rawurlencode($search))) ?>"
            aria-current="<?= escape_html($tab === "klanten" ? "page" : "false") ?>">Klanten</a>
         <a class="<?= escape_html($tab === "pechverhelpers" ? "btn btn-primary" : "btn btn-secondary") ?>"
-           href="<?= escape_html(url("/admin/users.php?tab=pechverhelpers&zoek=" . rawurlencode($search))) ?>"
+           href="<?= escape_html(url("/admin/users.php?tab=pechverhelpers&search=" . rawurlencode($search))) ?>"
            aria-current="<?= escape_html($tab === "pechverhelpers" ? "page" : "false") ?>">Pechverhelpers</a>
     </nav>
 
@@ -77,7 +77,7 @@ include_once(__DIR__ . "/../templates/header.php");
 
     <form method="get" action="<?= escape_html(url("/admin/users.php")) ?>">
         <input type="hidden" name="tab" value="<?= escape_html($tab) ?>">
-        <input class="input" type="search" name="zoek" value="<?= escape_html($search) ?>"
+        <input class="input" type="search" name="search" value="<?= escape_html($search) ?>"
                placeholder="Zoek op naam of e-mail" aria-label="Zoek op naam of e-mail">
     </form>
 

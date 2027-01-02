@@ -22,12 +22,12 @@ $extraCallConfirmed = false;
 $extraCallNumber = null;
 $extraCallPriceExcl = 0.0;
 $extraCallPriceIncl = 0.0;
-$old = ["vehicle_id" => "", "description" => "", "address" => "", "latitude" => "", "longitude" => ""];
+$formValues = ["vehicle_id" => "", "description" => "", "address" => "", "latitude" => "", "longitude" => ""];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Csrf::check();
-    foreach ($old as $field => $value) {
-        $old[$field] = post($field);
+    foreach ($formValues as $field => $value) {
+        $formValues[$field] = post($field);
     }
     $extraCallConfirmed = post("confirm_extra_call") === "1";
 
@@ -75,7 +75,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
 $title = "Pech melden";
 $active = "Home";
-$plain = true;
+$whiteBackground = true;
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
@@ -110,9 +110,9 @@ include_once(__DIR__ . "/../templates/header.php");
 
             <label class="field">Voertuig
                 <select class="input <?= isset($errors["vehicle_id"]) ? "is-invalid" : "" ?>" name="vehicle_id" required>
-                    <option value="" disabled <?= $old["vehicle_id"] === "" ? "selected" : "" ?>>Kies je voertuig</option>
+                    <option value="" disabled <?= $formValues["vehicle_id"] === "" ? "selected" : "" ?>>Kies je voertuig</option>
                     <?php foreach ($vehicles as $vehicle): ?>
-                        <option value="<?= escape_html($vehicle->getId()) ?>" <?= $old["vehicle_id"] === (string)$vehicle->getId() ? "selected" : "" ?>>
+                        <option value="<?= escape_html($vehicle->getId()) ?>" <?= $formValues["vehicle_id"] === (string)$vehicle->getId() ? "selected" : "" ?>>
                             <?= escape_html($vehicle->getLicensePlate() . " · " . $vehicle->getBrand() . " " . $vehicle->getModel()) ?>
                         </option>
                     <?php endforeach; ?>
@@ -124,15 +124,15 @@ include_once(__DIR__ . "/../templates/header.php");
 
             <label class="field">Wat is er aan de hand?
                 <textarea class="input <?= isset($errors["description"]) ? "is-invalid" : "" ?>" name="description"
-                          maxlength="1000" required placeholder="Bv. auto start niet meer, lampjes branden wel."><?= escape_html($old["description"]) ?></textarea>
+                          maxlength="1000" required placeholder="Bv. auto start niet meer, lampjes branden wel."><?= escape_html($formValues["description"]) ?></textarea>
                 <?php if (isset($errors["description"])): ?>
                     <span class="field-error"><?= escape_html($errors["description"]) ?></span>
                 <?php endif; ?>
             </label>
 
             <!-- GPS-coördinaten: worden ingevuld door assets/js/location.js -->
-            <input type="hidden" name="latitude" value="<?= escape_html($old["latitude"]) ?>">
-            <input type="hidden" name="longitude" value="<?= escape_html($old["longitude"]) ?>">
+            <input type="hidden" name="latitude" value="<?= escape_html($formValues["latitude"]) ?>">
+            <input type="hidden" name="longitude" value="<?= escape_html($formValues["longitude"]) ?>">
             <div class="stack-sm">
                 <button class="btn btn-secondary" type="button" id="use-location">📍 Gebruik mijn locatie</button>
                 <p class="small muted" id="location-status" role="status"></p>
@@ -140,7 +140,7 @@ include_once(__DIR__ . "/../templates/header.php");
 
             <label class="field">Adres of plaats
                 <input class="input <?= isset($errors["address"]) || isset($errors["location"]) ? "is-invalid" : "" ?>" name="address"
-                       value="<?= escape_html($old["address"]) ?>" maxlength="255" placeholder="Bv. E40 richting Brussel, ter hoogte van Aalter">
+                       value="<?= escape_html($formValues["address"]) ?>" maxlength="255" placeholder="Bv. E40 richting Brussel, ter hoogte van Aalter">
                 <?php if (isset($errors["address"])): ?>
                     <span class="field-error"><?= escape_html($errors["address"]) ?></span>
                 <?php endif; ?>

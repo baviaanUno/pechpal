@@ -8,11 +8,11 @@ use PechPal\Csrf;
 use PechPal\Customer;
 
 $errors = [];
-$old = ["firstname" => "", "lastname" => "", "email" => ""];
+$formValues = ["firstname" => "", "lastname" => "", "email" => ""];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Csrf::check();
-    $old = ["firstname" => post("firstname"), "lastname" => post("lastname"), "email" => post("email")];
+    $formValues = ["firstname" => post("firstname"), "lastname" => post("lastname"), "email" => post("email")];
 
     $account = new Account();
     $customer = new Customer();
@@ -34,7 +34,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 $title = "Account aanmaken";
-$plain = true;
+$whiteBackground = true;
 include_once(__DIR__ . "/templates/header.php");
 ?>
 <header class="header">
@@ -51,10 +51,10 @@ include_once(__DIR__ . "/templates/header.php");
     <form method="post" class="stack">
         <?= Csrf::field() ?>
         <div class="row">
-            <label class="field">Voornaam<input class="input" name="firstname" value="<?= escape_html($old["firstname"]) ?>" required></label>
-            <label class="field">Achternaam<input class="input" name="lastname" value="<?= escape_html($old["lastname"]) ?>" required></label>
+            <label class="field">Voornaam<input class="input" name="firstname" value="<?= escape_html($formValues["firstname"]) ?>" required></label>
+            <label class="field">Achternaam<input class="input" name="lastname" value="<?= escape_html($formValues["lastname"]) ?>" required></label>
         </div>
-        <label class="field">E-mail<input class="input" type="email" name="email" value="<?= escape_html($old["email"]) ?>" maxlength="255" required></label>
+        <label class="field">E-mail<input class="input" type="email" name="email" value="<?= escape_html($formValues["email"]) ?>" maxlength="255" required></label>
         <label class="field">Wachtwoord<input class="input" type="password" name="password" minlength="8" maxlength="72" required placeholder="Minstens 8 tekens"></label>
         <label class="field">Herhaal wachtwoord<input class="input" type="password" name="password_repeat" minlength="8" maxlength="72" required></label>
         <div class="card card-orange small">Na registratie voeg je je voertuig toe en koop je een lidmaatschap van 200 € excl. btw per jaar.</div>

@@ -64,15 +64,15 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         validate_field($errors, "email", fn() => $account->setEmail($formValues["email"]));
 
         if (!$errors) {
-            $conn = Db::getConnection();
-            $conn->beginTransaction();
+            $connection = Db::getConnection();
+            $connection->beginTransaction();
             try {
                 $customer->save();
                 $account->save();
-                $conn->commit();
+                $connection->commit();
                 redirect("/customer/profile.php");
             } catch (\Throwable $e) {
-                $conn->rollBack();
+                $connection->rollBack();
                 throw $e;
             }
         }

@@ -12,7 +12,7 @@ Auth::requireRole("klant");
 
 $customer = Auth::customer();
 $errors = [];
-$old = array_fill_keys(array_keys(Vehicle::FORM_FIELDS), ""); // lege velden: license_plate, type, ...
+$formValues = array_fill_keys(array_keys(Vehicle::FORM_FIELDS), ""); // lege velden: license_plate, type, ...
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
     Csrf::check();
@@ -29,14 +29,14 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
 
     // fout: het formulier toont opnieuw wat ingevuld was
-    foreach ($old as $field => $value) {
-        $old[$field] = post($field);
+    foreach ($formValues as $field => $value) {
+        $formValues[$field] = post($field);
     }
 }
 
 $title = "Voertuig toevoegen";
 $active = "Voertuigen";
-$plain = true;
+$whiteBackground = true;
 $submitLabel = "Voertuig opslaan";
 include_once(__DIR__ . "/../templates/header.php");
 ?>

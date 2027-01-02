@@ -21,7 +21,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 }
 
 $title = "Inloggen";
-$plain = true;
+$whiteBackground = true;
 include_once(__DIR__ . "/templates/header.php");
 ?>
 <main class="content content-login">

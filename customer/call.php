@@ -16,15 +16,15 @@ if ($call === null) {
 }
 
 // De stappen van de tijdlijn, in volgorde (de sleutel = de status in de database)
-$steps = [
+$timelineSteps = [
     "open" => "Oproep geplaatst",
     "aangenomen" => "Pechverhelper gevonden",
     "onderweg" => "Pechverhelper is onderweg",
     "afgesloten" => "Afgehandeld",
 ];
 // Op welke stap staan we? false bij "geannuleerd": die staat niet in de tijdlijn
-$currentIndex = array_search($call->getStatus(), array_keys($steps), true);
-$times = [
+$currentIndex = array_search($call->getStatus(), array_keys($timelineSteps), true);
+$stepTimes = [
     "open" => date("H:i", strtotime($call->getTimeRequested())),
     "aangenomen" => $call->getTimeAccepted() !== null ? date("H:i", strtotime($call->getTimeAccepted())) : "",
     "onderweg" => "",
@@ -65,18 +65,18 @@ include_once(__DIR__ . "/../templates/header.php");
             Deze oproep is geannuleerd.
         </p>
         <ol class="timeline" <?= $call->getStatus() === "geannuleerd" ? "hidden" : "" ?>>
-            <?php $index = 0; foreach ($steps as $status => $label):
-                $class = $currentIndex === false ? "" : ($index < $currentIndex ? "done" : ($index === $currentIndex ? "current" : ""));
+            <?php $stepIndex = 0; foreach ($timelineSteps as $status => $label):
+                $stepClass = $currentIndex === false ? "" : ($stepIndex < $currentIndex ? "done" : ($stepIndex === $currentIndex ? "current" : ""));
                 // De laatste stap is "klaar", niet "bezig": afgesloten telt als done
-                if ($status === "afgesloten" && $class === "current") {
-                    $class = "done";
+                if ($status === "afgesloten" && $stepClass === "current") {
+                    $stepClass = "done";
                 }
             ?>
-                <li class="timeline-step <?= escape_html($class) ?>" data-step="<?= escape_html($status) ?>">
+                <li class="timeline-step <?= escape_html($stepClass) ?>" data-step="<?= escape_html($status) ?>">
                     <span><?= escape_html($label) ?></span>
-                    <span class="small muted" data-time><?= escape_html($times[$status]) ?></span>
+                    <span class="small muted" data-time><?= escape_html($stepTimes[$status]) ?></span>
                 </li>
-            <?php $index++; endforeach; ?>
+            <?php $stepIndex++; endforeach; ?>
         </ol>
     </section>
 
