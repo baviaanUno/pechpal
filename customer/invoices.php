@@ -36,18 +36,18 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $invoice = Invoice::findForCustomer($invoiceId, $customerId);
     if ($invoice === null) {
-        not_found("Deze factuur bestaat niet of is niet van jou.", "/klant/facturen.php", "Profiel");
+        not_found("Deze factuur bestaat niet of is niet van jou.", "/customer/invoices.php", "Profiel");
     }
     if ($invoice->isPaid()) {
         Flash::set("Deze factuur is al betaald.", "warning");
-        redirect("/klant/facturen.php");
+        redirect("/customer/invoices.php");
     }
 
     $invoice->payForCustomer($customerId);
     Flash::set($invoice->getType() === "lidmaatschap"
         ? "Je lidmaatschapsfactuur is betaald."
         : "Factuur betaald.");
-    redirect("/klant/facturen.php");
+    redirect("/customer/invoices.php");
 }
 
 $invoices = Invoice::allUnpaidForCustomer($customerId);
@@ -57,7 +57,7 @@ $active = "Profiel";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= escape_html(url("/klant/profiel.php")) ?>" aria-label="Terug naar profiel">‹</a>
+    <a class="back" href="<?= escape_html(url("/customer/profile.php")) ?>" aria-label="Terug naar profiel">‹</a>
     <h1>Facturen</h1>
 </header>
 <main class="content">

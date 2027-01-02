@@ -25,7 +25,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
     if (!$errors) {
         Flash::set("Voertuig " . $vehicle->getLicensePlate() . " toegevoegd.");
-        redirect("/klant/voertuigen.php");
+        redirect("/customer/vehicles.php");
     }
 
     // fout: het formulier toont opnieuw wat ingevuld was
@@ -41,7 +41,7 @@ $submitLabel = "Voertuig opslaan";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= escape_html(url("/klant/voertuigen.php")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/customer/vehicles.php")) ?>" aria-label="Terug">‹</a>
     <h1>Voertuig toevoegen</h1>
 </header>
 <main class="content">

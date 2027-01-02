@@ -26,7 +26,7 @@ $vehicleId = get_int("vehicle");
 $vehicle = $vehicleId === null ? null : Vehicle::findForCustomer($vehicleId, $customerId);
 
 if ($vehicle === null) {
-    not_found("Dit voertuig bestaat niet of is niet van jou.", "/klant/voertuigen.php", "Voertuigen");
+    not_found("Dit voertuig bestaat niet of is niet van jou.", "/customer/vehicles.php", "Voertuigen");
 }
 
 $error = null;
@@ -39,7 +39,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     try {
         Subscription::request($customerId, $vehicle->getId());
         Flash::set("Je aanvraag is verstuurd. De factuur staat klaar bij Facturen.");
-        redirect("/klant/lidmaatschap.php?vehicle=" . $vehicle->getId());
+        redirect("/customer/membership.php?vehicle=" . $vehicle->getId());
     } catch (\PDOException $e) {
         error_log($e);
         throw new \Exception("Je aanvraag kon niet worden verwerkt. Probeer het later opnieuw.");
@@ -57,7 +57,7 @@ $active = "Voertuigen";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= escape_html(url("/klant/voertuigen.php")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/customer/vehicles.php")) ?>" aria-label="Terug">‹</a>
     <h1>Lidmaatschap</h1>
 </header>
 <main class="content">
@@ -123,7 +123,7 @@ include_once(__DIR__ . "/../templates/header.php");
         <div class="alert alert-warning">
             Er staat al een openstaande factuur klaar voor dit voertuig. Het lidmaatschap wordt actief na betaling.
         </div>
-        <a class="btn btn-secondary" href="<?= escape_html(url("/klant/facturen.php")) ?>">Naar openstaande facturen</a>
+        <a class="btn btn-secondary" href="<?= escape_html(url("/customer/invoices.php")) ?>">Naar openstaande facturen</a>
     <?php endif; ?>
 
     <?php if (!$vehicle->hasActiveSubscription() && !$hasUnpaidMembershipRequest): ?>

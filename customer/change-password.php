@@ -41,7 +41,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (!$errors) {
         $account->save();
         Flash::set("Je wachtwoord is gewijzigd.");
-        redirect("/klant/profiel.php");
+        redirect("/customer/profile.php");
     }
 }
 
@@ -50,7 +50,7 @@ $active = "Profiel";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= escape_html(url("/klant/profiel.php")) ?>" aria-label="Terug naar profiel">‹</a>
+    <a class="back" href="<?= escape_html(url("/customer/profile.php")) ?>" aria-label="Terug naar profiel">‹</a>
     <h1>Wachtwoord wijzigen</h1>
 </header>
 <main class="content">

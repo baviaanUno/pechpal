@@ -2,7 +2,7 @@
 /**
  * Inhoud van de pagina "Niet gevonden" (404). Wordt getoond door not_found() in functions.php.
  * @var string $message   uitleg voor de gebruiker
- * @var string $backPath  waar de terugknop naartoe gaat, bv. "/klant/voertuigen.php"
+ * @var string $backPath  waar de terugknop naartoe gaat, bv. "/customer/vehicles.php"
  */
 ?>
 <header class="header">

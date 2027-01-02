@@ -13,7 +13,7 @@ function escape_html(?string $value): string
     return htmlspecialchars($value ?? "", ENT_QUOTES, "UTF-8");
 }
 
-/** Volledige link maken binnen de app, bv. url("/klant/home.php") -> /pechpal/klant/home.php */
+/** Volledige link maken binnen de app, bv. url("/customer/home.php") -> /pechpal/customer/home.php */
 function url(string $path = "/"): string
 {
     return BASE_URL . $path;
@@ -28,7 +28,7 @@ function redirect(string $path): never
 
 /**
  * Toont de pagina "Niet gevonden" (code 404) en stopt.
- * Voorbeeld: not_found("Dit voertuig bestaat niet of is niet van jou.", "/klant/voertuigen.php", "Voertuigen");
+ * Voorbeeld: not_found("Dit voertuig bestaat niet of is niet van jou.", "/customer/vehicles.php", "Voertuigen");
  */
 function not_found(string $message, string $backPath, string $active = ""): never
 {
@@ -78,7 +78,7 @@ function post(string $key): string
 
 /**
  * Een id uit de URL ($_GET) als positief geheel getal, anders null.
- * Voorbeeld: voertuig-bewerken.php?id=5  ->  get_int("id") geeft 5
+ * Voorbeeld: customer/edit-vehicle.php?id=5  ->  get_int("id") geeft 5
  *            ?id=abc, ?id=-5, ?id=5.5 of geen id  ->  null
  */
 function get_int(string $key): ?int

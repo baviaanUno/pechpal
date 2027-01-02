@@ -16,10 +16,10 @@ $icons = [
 
 $tabs = match (Auth::role() ?? '') {
     'klant' => [
-        ['Home', 'home', '/klant/home.php'],
-        ['Oproepen', 'list', '/klant/oproepen.php'],
-        ['Voertuigen', 'car', '/klant/voertuigen.php'],
-        ['Profiel', 'user', '/klant/profiel.php'],
+        ['Home', 'home', '/customer/home.php'],
+        ['Oproepen', 'list', '/customer/calls.php'],
+        ['Voertuigen', 'car', '/customer/vehicles.php'],
+        ['Profiel', 'user', '/customer/profile.php'],
     ],
     'pechverhelper' => [
         ['Oproepen', 'list', '/pech/oproepen.php'],

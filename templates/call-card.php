@@ -35,7 +35,7 @@
         </div>
     <?php endif; ?>
 
-    <a class="btn btn-secondary" href="<?= escape_html(url("/klant/oproep.php?id=" . (string)$call->getId())) ?>">
+    <a class="btn btn-secondary" href="<?= escape_html(url("/customer/call.php?id=" . (string)$call->getId())) ?>">
         <?= escape_html($call->isOpen() ? "Live volgen" : "Details bekijken") ?>
     </a>
 </article>

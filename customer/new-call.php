@@ -69,7 +69,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         } else {
             Flash::set("Je oproep is verstuurd. Een pechverhelper komt zo snel mogelijk.");
         }
-        redirect("/klant/oproep.php?id=" . (string)$call->getId()); // meteen naar de pagina om je oproep live te volgen (K08)
+        redirect("/customer/call.php?id=" . (string)$call->getId()); // meteen naar de pagina om je oproep live te volgen (K08)
     }
 }
 
@@ -79,7 +79,7 @@ $plain = true;
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= escape_html(url("/klant/home.php")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/customer/home.php")) ?>" aria-label="Terug">‹</a>
     <h1>Pech melden</h1>
 </header>
 <main class="content">
@@ -87,7 +87,7 @@ include_once(__DIR__ . "/../templates/header.php");
         <div class="card center stack-sm">
             <h3>Geen voertuig met lidmaatschap</h3>
             <p class="small muted">Je kan enkel pechhulp vragen voor een voertuig met een actief lidmaatschap.</p>
-            <a class="btn btn-primary" href="<?= escape_html(url("/klant/voertuigen.php")) ?>">Naar mijn voertuigen</a>
+            <a class="btn btn-primary" href="<?= escape_html(url("/customer/vehicles.php")) ?>">Naar mijn voertuigen</a>
         </div>
     <?php else: ?>
         <form method="post" class="stack" novalidate>

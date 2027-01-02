@@ -16,7 +16,7 @@ $customer = Auth::customer();
 $id = get_int("id");
 $vehicle = $id === null ? null : Vehicle::findForCustomer($id, $customer->getId());
 if ($vehicle === null) {
-    not_found("Dit voertuig bestaat niet of is niet van jou.", "/klant/voertuigen.php", "Voertuigen");
+    not_found("Dit voertuig bestaat niet of is niet van jou.", "/customer/vehicles.php", "Voertuigen");
 }
 
 $errors = [];
@@ -33,7 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         } catch (Exception $e) {
             Flash::set($e->getMessage(), "danger");
         }
-        redirect("/klant/voertuigen.php");
+        redirect("/customer/vehicles.php");
     }
 
     $errors = $vehicle->fillFromForm($_POST); // alle setters + fouten per veld
@@ -42,7 +42,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     }
     if (!$errors) {
         Flash::set("Voertuig " . $vehicle->getLicensePlate() . " bijgewerkt.");
-        redirect("/klant/voertuigen.php");
+        redirect("/customer/vehicles.php");
     }
 
     // fout: het formulier toont opnieuw wat ingevuld was
@@ -58,7 +58,7 @@ $submitLabel = "Wijzigingen opslaan";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= escape_html(url("/klant/voertuigen.php")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/customer/vehicles.php")) ?>" aria-label="Terug">‹</a>
     <h1>Voertuig bewerken</h1>
 </header>
 <main class="content">

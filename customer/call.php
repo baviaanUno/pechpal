@@ -12,7 +12,7 @@ $customer = Auth::customer();
 $callId = get_int("id");
 $call = ($customer !== null && $callId !== null) ? Call::findForCustomer($callId, $customer->getId()) : null;
 if ($call === null) {
-    not_found("Deze oproep bestaat niet of is niet van jou.", "/klant/oproepen.php", "Oproepen");
+    not_found("Deze oproep bestaat niet of is niet van jou.", "/customer/calls.php", "Oproepen");
 }
 
 // De stappen van de tijdlijn, in volgorde (de sleutel = de status in de database)
@@ -41,7 +41,7 @@ $active = "Oproepen";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= escape_html(url("/klant/oproepen.php")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/customer/calls.php")) ?>" aria-label="Terug">‹</a>
     <h1>Oproep #<?= escape_html((string)$call->getId()) ?></h1>
 </header>
 <main class="content" id="call-status"

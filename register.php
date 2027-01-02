@@ -29,7 +29,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (!$errors) {
         Customer::register($account, $customer);
         Auth::login($account->getEmail(), post("password")); // meteen inloggen
-        redirect("/klant/home.php");
+        redirect("/customer/home.php");
     }
 }
 

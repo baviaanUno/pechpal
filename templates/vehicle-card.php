@@ -27,7 +27,7 @@ $percent = min(100, (int)round($used / max(1, $maxCalls) * 100));
             <p class="small muted"><?= escape_html($vehicle->getTypeLabel() . " · " . $vehicle->getFuelLabel()) ?></p>
         </div>
         <?php if (!empty($showEdit)): ?>
-            <a class="icon-btn" href="<?= escape_html(url("/klant/voertuig-bewerken.php?id=" . $vehicle->getId())) ?>" aria-label="Voertuig bewerken">
+            <a class="icon-btn" href="<?= escape_html(url("/customer/edit-vehicle.php?id=" . $vehicle->getId())) ?>" aria-label="Voertuig bewerken">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
             </a>
         <?php endif; ?>
@@ -63,7 +63,7 @@ $percent = min(100, (int)round($used / max(1, $maxCalls) * 100));
                 </strong>
             </div>
         <?php endif; ?>
-        <a class="btn btn-primary" href="<?= escape_html(url("/klant/lidmaatschap.php?vehicle=" . $vehicle->getId())) ?>">
+        <a class="btn btn-primary" href="<?= escape_html(url("/customer/membership.php?vehicle=" . $vehicle->getId())) ?>">
             <?= $vehicle->getLastEndDate() !== null ? "Lidmaatschap verlengen" : "Lidmaatschap kopen" ?>
         </a>
     <?php endif; ?>
