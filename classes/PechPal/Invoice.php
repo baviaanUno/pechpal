@@ -208,6 +208,34 @@ class Invoice implements iSaveable
         return (int)$stmt->fetchColumn() > 0;
     }
 
+    /** Is de supplementfactuur van deze oproep (extra oproep) al betaald? */
+    public static function hasPaidSupplementForCall(int $callId): bool
+    {
+        $stmt = Db::getConnection()->prepare(
+            "SELECT COUNT(*) FROM invoices WHERE call_id = :call_id AND type = :type AND paid = :paid"
+        );
+        $stmt->bindValue(":call_id", $callId, \PDO::PARAM_INT);
+        $stmt->bindValue(":type", "supplement");
+        $stmt->bindValue(":paid", 1, \PDO::PARAM_INT);
+        $stmt->execute();
+        return (int)$stmt->fetchColumn() > 0;
+    }
+
+    /**
+     * Verwijdert de onbetaalde supplementfactuur van deze oproep (bij annuleren).
+     * Een betaalde factuur blijft altijd staan: daarvoor zorgt "paid = 0" in de WHERE.
+     */
+    public static function deleteUnpaidSupplementForCall(int $callId): void
+    {
+        $stmt = Db::getConnection()->prepare(
+            "DELETE FROM invoices WHERE call_id = :call_id AND type = :type AND paid = :paid"
+        );
+        $stmt->bindValue(":call_id", $callId, \PDO::PARAM_INT);
+        $stmt->bindValue(":type", "supplement");
+        $stmt->bindValue(":paid", 0, \PDO::PARAM_INT);
+        $stmt->execute();
+    }
+
     /** @return Invoice[] de openstaande facturen van één klant */
     public static function allUnpaidForCustomer(int $customerId): array
     {
