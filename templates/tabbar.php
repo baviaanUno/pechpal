@@ -30,7 +30,7 @@ $tabs = match (Auth::role() ?? '') {
         ['Dashboard', 'chart', '/admin/dashboard.php'],
         ['Facturen', 'file', '/admin/invoices.php'],
         ['Gebruikers', 'users', '/admin/users.php'],
-        ['Profiel', 'user', '/admin/profiel.php'],
+        ['Profiel', 'user', '/admin/profile.php'],
     ],
     default => [],
 };
