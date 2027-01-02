@@ -52,4 +52,25 @@ class Admin implements iPerson, iSaveable
             $stmt->execute();
         }
     }
+
+    /** De admin of medewerker bij het ingelogde account (null als dat account geen werknemer is) */
+    public static function findByAccountId(int $accountId): ?Admin
+    {
+        $stmt = Db::getConnection()->prepare("SELECT * FROM employees WHERE account_id = :account_id");
+        $stmt->bindValue(":account_id", $accountId, \PDO::PARAM_INT);
+        $stmt->execute();
+        $row = $stmt->fetch();
+        return $row ? self::fromRow($row) : null;
+    }
+
+    /** Maakt een Admin-object van een rij uit de database (zonder de controles van de setters) */
+    protected static function fromRow(array $row): Admin
+    {
+        $admin = new Admin();
+        $admin->id = (int)$row["id"];
+        $admin->accountId = (int)$row["account_id"];
+        $admin->firstname = $row["firstname"];
+        $admin->lastname = $row["lastname"];
+        return $admin;
+    }
 }
