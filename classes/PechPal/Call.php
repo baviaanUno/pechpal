@@ -363,6 +363,61 @@ class Call implements iSaveable
     }
 
     /**
+     * De klant annuleert zijn eigen oproep, zolang niemand ze heeft aangenomen.
+     *
+     * Geeft true terug als het lukt en false als een pechverhelper de oproep net aannam.
+     * Een onbetaalde supplementfactuur (extra oproep) verdwijnt mee, in dezelfde transactie.
+     * Is die factuur al betaald, dan kan de klant niet meer zelf annuleren.
+     */
+    public function cancel(int $customerId): bool
+    {
+        if ($this->id === null) {
+            throw new \DomainException("Deze oproep kan niet geannuleerd worden.");
+        }
+
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            // De rij van de oproep vergrendelen, en meteen controleren dat ze van deze klant is
+            $lock = $conn->prepare("SELECT c.id FROM calls c
+                                    JOIN subscriptions s ON s.id = c.subscription_id
+                                    JOIN vehicles v ON v.id = s.vehicle_id
+                                    WHERE c.id = :id AND v.customer_id = :customer_id
+                                    FOR UPDATE");
+            $lock->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $lock->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+            $lock->execute();
+            if (!$lock->fetch()) {
+                throw new \DomainException("Deze oproep bestaat niet of is niet van jou.");
+            }
+
+            if (Invoice::hasPaidSupplementForCall($this->id)) {
+                throw new \DomainException("Je hebt deze extra oproep al betaald. Neem contact met ons op om ze te annuleren.");
+            }
+
+            // Zoals in accept(): de controle (status = 'open') en de wijziging zijn ÉÉN query
+            $update = $conn->prepare("UPDATE calls SET status = 'geannuleerd' WHERE id = :id AND status = 'open'");
+            $update->bindValue(":id", $this->id, \PDO::PARAM_INT);
+            $update->execute();
+            if ($update->rowCount() !== 1) {
+                $conn->rollBack(); // niet meer open: een pechverhelper was sneller
+                return false;
+            }
+
+            Invoice::deleteUnpaidSupplementForCall($this->id);
+            $conn->commit();
+
+            $this->status = "geannuleerd";
+            return true;
+        } catch (\Throwable $e) {
+            if ($conn->inTransaction()) {
+                $conn->rollBack();
+            }
+            throw $e;
+        }
+    }
+
+    /**
      * Geeft een lopende oproep terug aan de open lijst.
      *
      * Alles zit in één transactie: de reden wordt bewaard, de oproep wordt open
