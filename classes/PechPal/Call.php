@@ -486,15 +486,7 @@ class Call implements iSaveable
                 throw new \DomainException("Je pechverhelperprofiel kon niet worden gevonden.");
             }
 
-            $lock = $conn->prepare("SELECT id FROM calls
-                                    WHERE id = :id
-                                      AND mechanic_id = :mechanic_id
-                                      AND status IN ('aangenomen', 'onderweg')
-                                    FOR UPDATE");
-            $lock->bindValue(":id", $this->id, \PDO::PARAM_INT);
-            $lock->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
-            $lock->execute();
-            if (!$lock->fetch()) {
+            if (!$this->lockActiveCallOfMechanic($mechanicId)) {
                 throw new \DomainException("Deze oproep is niet meer van jou of kan niet meer geannuleerd worden.");
             }
 
@@ -554,15 +546,7 @@ class Call implements iSaveable
                 throw new \DomainException("Je pechverhelperprofiel kon niet worden gevonden.");
             }
 
-            $lock = $conn->prepare("SELECT id FROM calls
-                                    WHERE id = :id
-                                      AND mechanic_id = :mechanic_id
-                                      AND status IN ('aangenomen', 'onderweg')
-                                    FOR UPDATE");
-            $lock->bindValue(":id", $this->id, \PDO::PARAM_INT);
-            $lock->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
-            $lock->execute();
-            if (!$lock->fetch()) {
+            if (!$this->lockActiveCallOfMechanic($mechanicId)) {
                 throw new \DomainException("Deze oproep is niet meer van jou of kan niet meer worden afgesloten.");
             }
 
@@ -777,6 +761,24 @@ class Call implements iSaveable
             "best" => $mechanics[0],
             "worst" => $mechanics[count($mechanics) - 1],
         ];
+    }
+
+    /**
+     * Vergrendelt de rij van deze oproep (FOR UPDATE) als ze een lopende oproep is van deze pechverhelper.
+     * Enkel te gebruiken binnen een transactie: de rij blijft vergrendeld tot commit() of rollBack().
+     * Geeft false terug als de oproep niet (meer) van hem is of niet meer loopt.
+     */
+    private function lockActiveCallOfMechanic(int $mechanicId): bool
+    {
+        $lock = Db::getConnection()->prepare("SELECT id FROM calls
+                                              WHERE id = :id
+                                                AND mechanic_id = :mechanic_id
+                                                AND status IN ('aangenomen', 'onderweg')
+                                              FOR UPDATE");
+        $lock->bindValue(":id", $this->id, \PDO::PARAM_INT);
+        $lock->bindValue(":mechanic_id", $mechanicId, \PDO::PARAM_INT);
+        $lock->execute();
+        return $lock->fetch() !== false;
     }
 
     /** Oproep + nummerplaat en naam van het voertuig + naam van de pechverhelper (als die er al is) */
