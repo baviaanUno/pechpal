@@ -5,7 +5,6 @@ include_once(__DIR__ . "/../bootstrap.php");
 use PechPal\Account;
 use PechPal\Auth;
 use PechPal\Csrf;
-use PechPal\Db;
 use PechPal\Invoice;
 
 Auth::requireRole("klant");
@@ -18,12 +17,8 @@ if ($account === null) {
     throw new \Exception("Je account kon niet worden gevonden.");
 }
 
-$vehicles = $customer->getVehicles();
-$vehicleCount = count($vehicles);
-$activeMembershipCount = count(array_filter(
-    $vehicles,
-    fn($vehicle) => $vehicle->hasActiveSubscription()
-));
+$vehicleCount = count($customer->getVehicles());
+$activeMembershipCount = $customer->countActiveMemberships();
 $unpaidInvoiceCount = Invoice::countUnpaidForCustomer($customerId);
 
 $profileFirstname = $customer->getFirstname();
@@ -58,17 +53,8 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         validate_field($errors, "email", fn() => $account->setEmail($formValues["email"]));
 
         if (!$errors) {
-            $connection = Db::getConnection();
-            $connection->beginTransaction();
-            try {
-                $customer->save();
-                $account->save();
-                $connection->commit();
-                redirect("/customer/profile.php");
-            } catch (\Throwable $e) {
-                $connection->rollBack();
-                throw $e;
-            }
+            $customer->updateProfile($account); // klant en account samen bewaren (transactie in de klasse)
+            redirect("/customer/profile.php");
         }
     } else {
         throw new \Exception("Ongeldige actie.");

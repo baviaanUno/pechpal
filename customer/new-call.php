@@ -7,21 +7,18 @@ use PechPal\Call;
 use PechPal\Csrf;
 use PechPal\Flash;
 use PechPal\Subscription;
-use PechPal\Tariff;
 
 Auth::requireRole("klant");
 
 $customer = Auth::customer();
 
 // enkel voertuigen met een actief lidmaatschap kunnen pechhulp krijgen
-$vehicles = array_filter($customer->getVehicles(), fn($vehicle) => $vehicle->hasActiveSubscription());
+$vehicles = $customer->getVehiclesWithActiveSubscription();
 
 $errors = [];
 $showExtraCallWarning = false;
 $extraCallConfirmed = false;
-$extraCallNumber = null;
-$extraCallPriceExcl = 0.0;
-$extraCallPriceIncl = 0.0;
+$extraCallQuote = null; // Subscription::getExtraCallQuote(): volgnummer en prijs van de extra oproep
 $formValues = ["vehicle_id" => "", "description" => "", "address" => "", "latitude" => "", "longitude" => ""];
 
 if ($_SERVER["REQUEST_METHOD"] === "POST") {
@@ -38,9 +35,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $errors["vehicle_id"] = "Kies een voertuig met een actief lidmaatschap.";
     } elseif ($subscription->needsExtraPayment()) {
         $showExtraCallWarning = true;
-        $extraCallNumber = $subscription->countCalls() + 1;
-        $extraCallPriceExcl = Tariff::current()->getExtraCallPrice();
-        $extraCallPriceIncl = Tariff::current()->withVat($extraCallPriceExcl);
+        $extraCallQuote = $subscription->getExtraCallQuote();
     }
 
     $call = new Call();
@@ -55,9 +50,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         });
         if (!$errors && !$placed) {
             $showExtraCallWarning = true;
-            $extraCallNumber = $subscription->countCalls() + 1;
-            $extraCallPriceExcl = Tariff::current()->getExtraCallPrice();
-            $extraCallPriceIncl = Tariff::current()->withVat($extraCallPriceExcl);
+            $extraCallQuote = $subscription->getExtraCallQuote();
         }
     }
     if (!$errors && $placed) {
@@ -95,9 +88,9 @@ include_once(__DIR__ . "/../templates/header.php");
 
             <?php if ($showExtraCallWarning): ?>
                 <div class="alert alert-warning" role="alert">
-                    Dit is je <?= escape_html((string)$extraCallNumber) ?>e oproep, die kost
-                    <?= escape_html(euro($extraCallPriceExcl)) ?> excl. btw
-                    (<?= escape_html(euro($extraCallPriceIncl)) ?> incl.).
+                    Dit is je <?= escape_html((string)$extraCallQuote["number"]) ?>e oproep, die kost
+                    <?= escape_html(euro($extraCallQuote["price_excl"])) ?> excl. btw
+                    (<?= escape_html(euro($extraCallQuote["price_incl"])) ?> incl.).
                 </div>
                 <label class="field">
                     <span>

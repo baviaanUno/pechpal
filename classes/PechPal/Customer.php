@@ -69,10 +69,47 @@ class Customer implements iPerson, iSaveable
         }
     }
 
+    /**
+     * Bewaart de gewijzigde naam (Customer) en het gewijzigde e-mailadres (Account) samen: alles of niets.
+     * De setters zijn al uitgevoerd en gecontroleerd; dit bewaart enkel.
+     */
+    public function updateProfile(Account $account): void
+    {
+        if ($this->id === null || $account->getId() !== $this->accountId) {
+            throw new \Exception("Dit account hoort niet bij deze klant.");
+        }
+
+        $conn = Db::getConnection();
+        $conn->beginTransaction();
+        try {
+            $this->save();
+            $account->save();
+            $conn->commit();
+        } catch (\Throwable $e) {
+            $conn->rollBack();
+            throw $e;
+        }
+    }
+
     /** @return Vehicle[] de voertuigen van deze klant */
     public function getVehicles(): array
     {
         return Vehicle::allForCustomer($this->id);
+    }
+
+    /** @return Vehicle[] enkel de voertuigen met een actief lidmaatschap (die kunnen pechhulp krijgen) */
+    public function getVehiclesWithActiveSubscription(): array
+    {
+        return array_values(array_filter(
+            $this->getVehicles(),
+            fn(Vehicle $vehicle) => $vehicle->hasActiveSubscription()
+        ));
+    }
+
+    /** Aantal voertuigen met een actief lidmaatschap */
+    public function countActiveMemberships(): int
+    {
+        return count($this->getVehiclesWithActiveSubscription());
     }
 
     public static function findByAccountId(int $accountId): ?Customer
