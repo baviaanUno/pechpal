@@ -77,6 +77,15 @@ include_once(__DIR__ . "/../templates/header.php");
         </section>
     <?php elseif ($isOwnedByMechanic && in_array($call->getStatus(), ["aangenomen", "onderweg"], true)): ?>
         <section class="stack-sm">
+            <?php if ($call->getStatus() === "aangenomen"): ?>
+                <!-- Eerst vertrekken: de klant ziet dan in zijn tijdlijn dat je onderweg bent -->
+                <form method="post" action="<?= escape_html(url("/mechanic/start-driving.php?id=" . (string)$call->getId())) ?>">
+                    <?= Csrf::field() ?>
+                    <button class="btn btn-primary" type="submit">Ik vertrek</button>
+                </form>
+            <?php else: ?>
+                <p class="small muted">Je bent onderweg. Sluit de oproep af zodra de klant geholpen is.</p>
+            <?php endif; ?>
             <form class="stack-sm" method="post" enctype="multipart/form-data"
                   id="close-call-form"
                   action="<?= escape_html(url("/mechanic/close-call.php?id=" . (string)$call->getId())) ?>">
