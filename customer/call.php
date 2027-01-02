@@ -32,10 +32,7 @@ $stepTimes = [
     "afgesloten" => $call->getTimeClosed() !== null ? date("H:i", strtotime($call->getTimeClosed())) : "",
 ];
 
-$location = $call->getAddress();
-if ($location === null && $call->getLatitude() !== null && $call->getLongitude() !== null) {
-    $location = "GPS " . $call->getLatitude() . ", " . $call->getLongitude();
-}
+$location = $call->getLocationText();
 
 $title = "Oproep volgen";
 $active = "Oproepen";

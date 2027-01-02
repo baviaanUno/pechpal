@@ -10,14 +10,8 @@ use PechPal\Invoice;
 
 Auth::requireRole("klant");
 
-$customer = Auth::customer();
-if ($customer === null) {
-    throw new \Exception("Je klantprofiel kon niet worden gevonden.");
-}
+$customer = Auth::requireCustomer();
 $customerId = $customer->getId();
-if ($customerId === null) {
-    throw new \Exception("Je klantprofiel kon niet worden gevonden.");
-}
 
 $account = Account::findById($customer->getAccountId());
 if ($account === null) {
@@ -35,7 +29,7 @@ $unpaidInvoiceCount = Invoice::countUnpaidForCustomer($customerId);
 $profileFirstname = $customer->getFirstname();
 $profileLastname = $customer->getLastname();
 $profileFullName = $customer->getFullName();
-$initials = mb_strtoupper(mb_substr($profileFirstname, 0, 1) . mb_substr($profileLastname, 0, 1));
+$initials = $customer->getInitials();
 
 $errors = [];
 $isEditing = false;

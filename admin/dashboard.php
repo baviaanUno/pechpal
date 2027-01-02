@@ -6,6 +6,7 @@ use PechPal\Auth;
 use PechPal\Call;
 use PechPal\Customer;
 use PechPal\Invoice;
+use PechPal\Mechanic;
 
 Auth::requireRole("medewerker", "admin");
 
@@ -94,7 +95,7 @@ include_once(__DIR__ . "/../templates/header.php");
             ] as $performer): ?>
                 <?php
                 $mechanic = $performer["mechanic"];
-                $initials = mb_strtoupper(mb_substr($mechanic["firstname"], 0, 1) . mb_substr($mechanic["lastname"], 0, 1));
+                $initials = Mechanic::initialsOf($mechanic["firstname"], $mechanic["lastname"]);
                 ?>
                 <article class="dashboard-mechanic">
                     <span class="dashboard-initials dashboard-initials-<?= escape_html($performer["class"]) ?>">

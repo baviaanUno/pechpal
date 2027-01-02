@@ -3,18 +3,17 @@
 include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
-use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
-$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanic = Auth::mechanic();
 if ($mechanic === null || $mechanic->getEmail() === null) {
     throw new \Exception("Je pechverhelperprofiel kon niet worden gevonden.");
 }
 
 $firstname = $mechanic->getFirstname();
 $lastname = $mechanic->getLastname();
-$initials = mb_strtoupper(mb_substr($firstname, 0, 1) . mb_substr($lastname, 0, 1));
+$initials = $mechanic->getInitials();
 $picture = $mechanic->getPicture();
 $picturePath = $picture !== null
     && preg_match('/\A[A-Za-z0-9][A-Za-z0-9_.-]*\.(?:jpe?g|png|webp)\z/i', $picture) === 1
@@ -23,12 +22,7 @@ $picturePath = $picture !== null
 $pictureUrl = $picturePath !== null && is_file($picturePath)
     ? url("/uploads/" . rawurlencode($picture))
     : null;
-$statusLabels = [
-    "beschikbaar" => "Beschikbaar",
-    "bezig" => "Bezig",
-    "offline" => "Offline",
-];
-$statusLabel = $statusLabels[$mechanic->getStatus()] ?? $mechanic->getStatus();
+$statusLabel = $mechanic->getStatusLabel();
 $completedCallCount = $mechanic->countCompletedCalls();
 
 $title = "Profiel";

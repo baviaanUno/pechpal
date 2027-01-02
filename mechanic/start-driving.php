@@ -6,7 +6,6 @@ use PechPal\Auth;
 use PechPal\Call;
 use PechPal\Csrf;
 use PechPal\Flash;
-use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
@@ -19,7 +18,7 @@ Csrf::check();
 
 // Een id in de URL is maar een getal: enkel een oproep die deze pechverhelper aannam
 $callId = get_int("id");
-$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanic = Auth::mechanic();
 $mechanicId = $mechanic?->getId();
 $call = ($callId !== null && $mechanicId !== null)
     ? Call::findForMechanic($callId, $mechanicId)

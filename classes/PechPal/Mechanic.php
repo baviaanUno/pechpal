@@ -13,6 +13,13 @@ class Mechanic implements iPerson, iSaveable
 
     const STATUSES = ["beschikbaar", "bezig", "offline"];
 
+    // Wat de gebruiker ziet bij elke status (de sleutel = de waarde in de database), zoals Call::STATUS_LABELS
+    const STATUS_LABELS = [
+        "beschikbaar" => "Beschikbaar",
+        "bezig" => "Bezig",
+        "offline" => "Offline",
+    ];
+
     protected ?int $id = null;
     protected int $accountId = 0;
     protected string $status = "offline";
@@ -42,6 +49,11 @@ class Mechanic implements iPerson, iSaveable
     public function getStatus(): string
     {
         return $this->status;
+    }
+
+    public function getStatusLabel(): string
+    {
+        return self::STATUS_LABELS[$this->status] ?? $this->status;
     }
 
     public function getEmail(): ?string

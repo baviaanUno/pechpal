@@ -12,14 +12,8 @@ use PechPal\Vehicle;
 
 Auth::requireRole("klant");
 
-$customer = Auth::customer();
-if ($customer === null) {
-    throw new \Exception("Je klantprofiel kon niet worden gevonden.");
-}
+$customer = Auth::requireCustomer();
 $customerId = $customer->getId();
-if ($customerId === null) {
-    throw new \Exception("Je klantprofiel kon niet worden gevonden.");
-}
 
 // 1. Is het id een geldig getal?  2. Is het voertuig van deze klant?
 $vehicleId = get_int("vehicle");

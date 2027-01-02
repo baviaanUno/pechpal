@@ -5,12 +5,11 @@ include_once(__DIR__ . "/../bootstrap.php");
 use PechPal\Auth;
 use PechPal\Call;
 use PechPal\Csrf;
-use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
 // Een id in de URL is maar een getal: laad enkel een oproep van deze helper of een nog open oproep
-$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanic = Auth::mechanic();
 $mechanicId = $mechanic?->getId();
 $callId = get_int("id");
 $call = ($mechanicId !== null && $callId !== null)
@@ -20,13 +19,8 @@ if ($call === null) {
     not_found("Deze oproep bestaat niet of is niet aan jou toegewezen.", "/mechanic/open-calls.php", "Oproepen");
 }
 
-$location = $call->getAddress();
-if ($location === null && $call->getLatitude() !== null && $call->getLongitude() !== null) {
-    $location = $call->getLatitude() . ", " . $call->getLongitude();
-}
-$mapUrl = $location !== null
-    ? "https://www.google.com/maps/search/?api=1&query=" . rawurlencode($location)
-    : null;
+$location = $call->getLocationText();
+$mapUrl = $call->getMapUrl();
 $isOwnedByMechanic = $mechanicId !== null && $call->isOwnedBy($mechanicId);
 
 $title = "Oproep";

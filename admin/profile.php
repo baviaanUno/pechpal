@@ -17,7 +17,7 @@ if ($admin === null || $account === null) {
 
 $firstname = $admin->getFirstname();
 $lastname = $admin->getLastname();
-$initials = mb_strtoupper(mb_substr($firstname, 0, 1) . mb_substr($lastname, 0, 1));
+$initials = $admin->getInitials();
 $roleLabel = $account->getRole() === "admin" ? "Admin" : "Medewerker";
 
 $title = "Profiel";

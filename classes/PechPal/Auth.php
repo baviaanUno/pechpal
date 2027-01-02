@@ -76,4 +76,23 @@ class Auth
     {
         return self::isLoggedIn() ? Customer::findByAccountId(self::accountId()) : null;
     }
+
+    /** De ingelogde pechverhelper (null als je geen pechverhelper bent), zoals customer() voor een klant */
+    public static function mechanic(): ?Mechanic
+    {
+        return self::isLoggedIn() ? Mechanic::findByAccountId(self::accountId()) : null;
+    }
+
+    /**
+     * De ingelogde klant, of stoppen met een foutmelding als er geen klantprofiel is.
+     * Gebruik na Auth::requireRole("klant") op pagina's die zeker een klant nodig hebben.
+     */
+    public static function requireCustomer(): Customer
+    {
+        $customer = self::customer();
+        if ($customer === null || $customer->getId() === null) {
+            throw new \Exception("Je klantprofiel kon niet worden gevonden.");
+        }
+        return $customer;
+    }
 }

@@ -4,11 +4,10 @@ include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
 use PechPal\Call;
-use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
-$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanic = Auth::mechanic();
 $mechanicId = $mechanic?->getId();
 if ($mechanicId === null) {
     not_found("Je pechverhelperprofiel is niet gevonden.", "/mechanic/open-calls.php", "Mijn dossier");
@@ -30,11 +29,7 @@ include_once(__DIR__ . "/../templates/header.php");
         </div>
     <?php else: ?>
         <?php foreach ($calls as $call):
-            $location = $call->getAddress();
-            if ($location === null && $call->getLatitude() !== null && $call->getLongitude() !== null) {
-                $location = "GPS " . $call->getLatitude() . ", " . $call->getLongitude();
-            }
-            $location ??= "Geen adres beschikbaar";
+            $location = $call->getLocationText() ?? "Geen adres beschikbaar";
         ?>
             <a class="card stack-sm dossier-call"
                href="<?= escape_html(url("/mechanic/call.php?id=" . (string)$call->getId())) ?>">
