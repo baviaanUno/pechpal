@@ -28,8 +28,8 @@ $tabs = match (Auth::role() ?? '') {
     ],
     'medewerker', 'admin' => [
         ['Dashboard', 'chart', '/admin/dashboard.php'],
-        ['Facturen', 'file', '/admin/facturen.php'],
-        ['Gebruikers', 'users', '/admin/gebruikers.php'],
+        ['Facturen', 'file', '/admin/invoices.php'],
+        ['Gebruikers', 'users', '/admin/users.php'],
         ['Profiel', 'user', '/admin/profiel.php'],
     ],
     default => [],

@@ -31,7 +31,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     if (!$errors) {
         Mechanic::register($account, $mechanic);
         Flash::set("De pechverhelper is aangemaakt.");
-        redirect("/admin/gebruikers.php?tab=pechverhelpers");
+        redirect("/admin/users.php?tab=pechverhelpers");
     }
 }
 
@@ -40,7 +40,7 @@ $active = "Gebruikers";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= escape_html(url("/admin/gebruikers.php?tab=pechverhelpers")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/admin/users.php?tab=pechverhelpers")) ?>" aria-label="Terug">‹</a>
     <h1>Nieuwe pechverhelper</h1>
 </header>
 <main class="content">

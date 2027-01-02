@@ -34,7 +34,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         Flash::set("Deze factuur bestaat niet of is al betaald.", "warning");
     }
 
-    $filterUrl = "/admin/facturen.php" . ($status === null ? "" : "?status=" . rawurlencode($status));
+    $filterUrl = "/admin/invoices.php" . ($status === null ? "" : "?status=" . rawurlencode($status));
     redirect($filterUrl);
 }
 
@@ -79,11 +79,11 @@ include_once(__DIR__ . "/../templates/header.php");
 
     <nav class="row" aria-label="Facturen filter">
         <a class="<?= escape_html($status === null ? "btn btn-primary" : "btn btn-secondary") ?>"
-           href="<?= escape_html(url("/admin/facturen.php")) ?>">Alle</a>
+           href="<?= escape_html(url("/admin/invoices.php")) ?>">Alle</a>
         <a class="<?= escape_html($status === "openstaand" ? "btn btn-primary" : "btn btn-secondary") ?>"
-           href="<?= escape_html(url("/admin/facturen.php?status=openstaand")) ?>">Openstaand</a>
+           href="<?= escape_html(url("/admin/invoices.php?status=openstaand")) ?>">Openstaand</a>
         <a class="<?= escape_html($status === "betaald" ? "btn btn-primary" : "btn btn-secondary") ?>"
-           href="<?= escape_html(url("/admin/facturen.php?status=betaald")) ?>">Betaald</a>
+           href="<?= escape_html(url("/admin/invoices.php?status=betaald")) ?>">Betaald</a>
     </nav>
 
     <?php if ($invoices === []): ?>
@@ -103,7 +103,7 @@ include_once(__DIR__ . "/../templates/header.php");
                 <p class="small muted"><?= escape_html(ucfirst($invoice["type"])) ?> · <?= escape_html(format_date($invoice["invoice_date"])) ?></p>
                 <p><strong><?= escape_html(euro((float) $invoice["amount_incl"])) ?></strong></p>
                 <?php if ((int) $invoice["paid"] !== 1): ?>
-                    <form method="post" action="<?= escape_html(url("/admin/facturen.php" . ($status === null ? "" : "?status=" . rawurlencode($status)))) ?>">
+                    <form method="post" action="<?= escape_html(url("/admin/invoices.php" . ($status === null ? "" : "?status=" . rawurlencode($status)))) ?>">
                         <?= Csrf::field() ?>
                         <input type="hidden" name="action" value="mark_paid">
                         <input type="hidden" name="invoice_id" value="<?= escape_html((string) $invoice["id"]) ?>">

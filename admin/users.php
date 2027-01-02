@@ -16,11 +16,11 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $id = get_int("id");
     if ($id === null) {
-        not_found("Deze pechverhelper bestaat niet.", "/admin/gebruikers.php?tab=pechverhelpers", "Gebruikers");
+        not_found("Deze pechverhelper bestaat niet.", "/admin/users.php?tab=pechverhelpers", "Gebruikers");
     }
     $mechanic = Mechanic::findById($id);
     if ($mechanic === null) {
-        not_found("Deze pechverhelper bestaat niet.", "/admin/gebruikers.php?tab=pechverhelpers", "Gebruikers");
+        not_found("Deze pechverhelper bestaat niet.", "/admin/users.php?tab=pechverhelpers", "Gebruikers");
     }
 
     try {
@@ -38,10 +38,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     } catch (\DomainException $e) {
         Flash::set($e->getMessage(), "danger");
     }
-    redirect("/admin/gebruikers.php?tab=pechverhelpers");
+    redirect("/admin/users.php?tab=pechverhelpers");
 }
 
-// Wat de admin in de zoekbalk typte staat in de URL: gebruikers.php?zoek=sarah
+// Wat de admin in de zoekbalk typte staat in de URL: users.php?zoek=sarah
 $search = is_string($_GET["zoek"] ?? null) ? trim($_GET["zoek"]) : "";
 $tab = is_string($_GET["tab"] ?? null) && $_GET["tab"] === "pechverhelpers"
     ? "pechverhelpers"
@@ -64,18 +64,18 @@ include_once(__DIR__ . "/../templates/header.php");
 <main class="content">
     <nav class="row" aria-label="Gebruikerscategorie">
         <a class="<?= escape_html($tab === "klanten" ? "btn btn-primary" : "btn btn-secondary") ?>"
-           href="<?= escape_html(url("/admin/gebruikers.php?tab=klanten&zoek=" . rawurlencode($search))) ?>"
+           href="<?= escape_html(url("/admin/users.php?tab=klanten&zoek=" . rawurlencode($search))) ?>"
            aria-current="<?= escape_html($tab === "klanten" ? "page" : "false") ?>">Klanten</a>
         <a class="<?= escape_html($tab === "pechverhelpers" ? "btn btn-primary" : "btn btn-secondary") ?>"
-           href="<?= escape_html(url("/admin/gebruikers.php?tab=pechverhelpers&zoek=" . rawurlencode($search))) ?>"
+           href="<?= escape_html(url("/admin/users.php?tab=pechverhelpers&zoek=" . rawurlencode($search))) ?>"
            aria-current="<?= escape_html($tab === "pechverhelpers" ? "page" : "false") ?>">Pechverhelpers</a>
     </nav>
 
     <?php if ($tab === "pechverhelpers" && Auth::role() === "admin"): ?>
-        <a class="btn btn-primary" href="<?= escape_html(url("/admin/nieuwe-pechverhelper.php")) ?>">+ Pechverhelper</a>
+        <a class="btn btn-primary" href="<?= escape_html(url("/admin/new-mechanic.php")) ?>">+ Pechverhelper</a>
     <?php endif; ?>
 
-    <form method="get" action="<?= escape_html(url("/admin/gebruikers.php")) ?>">
+    <form method="get" action="<?= escape_html(url("/admin/users.php")) ?>">
         <input type="hidden" name="tab" value="<?= escape_html($tab) ?>">
         <input class="input" type="search" name="zoek" value="<?= escape_html($search) ?>"
                placeholder="Zoek op naam of e-mail" aria-label="Zoek op naam of e-mail">
@@ -139,7 +139,7 @@ include_once(__DIR__ . "/../templates/header.php");
                     <?php endif; ?>
                 </div>
                 <?php if (Auth::role() === "admin"): ?>
-                    <form method="post" action="<?= escape_html(url("/admin/gebruikers.php?id=" . rawurlencode((string) $mechanic["id"]))) ?>">
+                    <form method="post" action="<?= escape_html(url("/admin/users.php?id=" . rawurlencode((string) $mechanic["id"]))) ?>">
                         <?= Csrf::field() ?>
                         <button class="btn btn-secondary" type="submit"
                                 name="action" value="<?= escape_html($mechanic["active"] ? "deactivate" : "activate") ?>">
