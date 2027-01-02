@@ -644,6 +644,18 @@ class Call implements iSaveable
         return array_map([self::class, "fromRow"], $stmt->fetchAll());
     }
 
+    /** @return Call[] de lopende oproepen (open, aangenomen of onderweg) van één klant, nieuwste eerst */
+    public static function allActiveForCustomer(int $customerId): array
+    {
+        $stmt = Db::getConnection()->prepare(self::selectSql() . "
+             WHERE v.customer_id = :customer_id
+               AND c.status IN ('open', 'aangenomen', 'onderweg')
+             ORDER BY c.time_request DESC, c.id DESC");
+        $stmt->bindValue(":customer_id", $customerId, \PDO::PARAM_INT);
+        $stmt->execute();
+        return array_map([self::class, "fromRow"], $stmt->fetchAll());
+    }
+
     /** @return Call[] alle oproepen die nog niemand aannam (P01), wie het langst wacht eerst */
     public static function allOpen(): array
     {
