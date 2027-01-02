@@ -174,3 +174,18 @@ select.input:invalid { color: var(--muted); }
           background: var(--surface); border-top: 1px solid var(--border); padding: 10px 8px calc(16px + env(safe-area-inset-bottom)); }
 .tabbar a { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 4px; color: var(--muted); font-size: 11px; font-weight: 500; }
 .tabbar a.active { color: var(--orange); }
+
+/* Tijdlijn van een oproep (K08): een bolletje per stap, verbonden met een lijn */
+.timeline { list-style: none; margin: 0; padding: 0; }
+.timeline-step { position: relative; display: flex; justify-content: space-between; gap: 12px;
+                 padding: 0 0 20px 30px; color: var(--muted); }
+.timeline-step::before { content: ''; position: absolute; left: 0; top: 2px; width: 16px; height: 16px; box-sizing: border-box;
+                         border-radius: 50%; border: 2px solid var(--border); background: var(--surface); }
+.timeline-step::after { content: ''; position: absolute; left: 7px; top: 20px; bottom: 2px; width: 2px; background: var(--border); }
+.timeline-step:last-child { padding-bottom: 0; }
+.timeline-step:last-child::after { display: none; }
+.timeline-step.done { color: var(--text); }
+.timeline-step.done::before { background: var(--success); border-color: var(--success); }
+.timeline-step.done::after { background: var(--success); }
+.timeline-step.current { color: var(--text); font-weight: 700; }
+.timeline-step.current::before { background: var(--orange-soft); border-color: var(--orange); }

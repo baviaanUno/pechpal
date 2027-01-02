@@ -34,4 +34,8 @@
             <strong>+<?= e(euro($call->getPriceCustomer())) ?> excl. btw</strong>
         </div>
     <?php endif; ?>
+
+    <a class="btn btn-secondary" href="<?= e(url("/klant/oproep.php?id=" . (string)$call->getId())) ?>">
+        <?= e($call->isOpen() ? "Live volgen" : "Details bekijken") ?>
+    </a>
 </article>
