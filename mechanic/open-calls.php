@@ -22,7 +22,7 @@ include_once(__DIR__ . "/../templates/header.php");
     <!-- melding bij "al aangenomen" of "al een lopende oproep" (staat buiten de lijst, die ververst elke 5 seconden) -->
     <div class="alert alert-danger" id="calls-message" role="alert" hidden></div>
     <div class="alert alert-warning" id="polling-message" role="alert" hidden></div>
-    <!-- assets/js/open-oproepen.js vult deze lijst met de JSON van api/open_calls.php -->
+    <!-- assets/js/open-calls.js vult deze lijst met de JSON van api/open_calls.php -->
     <div class="stack" id="calls-list"
          data-api="<?= escape_html(url("/api/open_calls.php")) ?>"
          data-accept="<?= escape_html(url("/api/accept_call.php")) ?>"
@@ -30,5 +30,5 @@ include_once(__DIR__ . "/../templates/header.php");
          data-csrf="<?= escape_html(Csrf::token()) ?>"
          data-login="<?= escape_html(url("/index.php")) ?>"></div>
 </main>
-<script src="<?= escape_html(url("/assets/js/open-oproepen.js")) ?>"></script>
+<script src="<?= escape_html(url("/assets/js/open-calls.js")) ?>"></script>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

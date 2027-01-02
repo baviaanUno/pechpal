@@ -97,5 +97,5 @@ include_once(__DIR__ . "/../templates/header.php");
         </div>
     </section>
 </main>
-<script src="<?= escape_html(url("/assets/js/oproep-volgen.js")) ?>" defer></script>
+<script src="<?= escape_html(url("/assets/js/follow-call.js")) ?>" defer></script>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

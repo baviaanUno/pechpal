@@ -4,7 +4,7 @@
 //    zodat de klant het kan controleren en aanpassen
 document.addEventListener("DOMContentLoaded", () => {
     const button = document.querySelector("#use-location");
-    const status = document.querySelector("#location-status");
+    const statusText = document.querySelector("#location-status");
     const latitude = document.querySelector("input[name=latitude]");
     const longitude = document.querySelector("input[name=longitude]");
     const address = document.querySelector("input[name=address]");
@@ -20,7 +20,7 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     button.addEventListener("click", () => {
-        status.textContent = "Locatie zoeken…";
+        statusText.textContent = "Locatie zoeken…";
 
         navigator.geolocation.getCurrentPosition(
             (position) => {
@@ -33,7 +33,7 @@ document.addEventListener("DOMContentLoaded", () => {
                 // geweigerd of niet gevonden: velden leeg maken, adres typen
                 latitude.value = "";
                 longitude.value = "";
-                status.textContent = "Locatie niet beschikbaar. Typ hieronder een adres.";
+                statusText.textContent = "Locatie niet beschikbaar. Typ hieronder een adres.";
             },
             { enableHighAccuracy: true, timeout: 10000 }
         );
@@ -41,7 +41,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
     // Coördinaten -> leesbaar adres ("reverse geocoding") via OpenStreetMap
     async function findAddress(lat, lng) {
-        status.textContent = "Adres opzoeken…";
+        statusText.textContent = "Adres opzoeken…";
         try {
             const url = "https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=nl"
                 + "&lat=" + encodeURIComponent(lat) + "&lon=" + encodeURIComponent(lng);
@@ -51,19 +51,19 @@ document.addEventListener("DOMContentLoaded", () => {
             }
             const data = await response.json();
             address.value = formatAddress(data);
-            status.textContent = "Locatie gevonden. Klopt het adres niet helemaal? Pas het gerust aan.";
+            statusText.textContent = "Locatie gevonden. Klopt het adres niet helemaal? Pas het gerust aan.";
         } catch (error) {
             // geen internet of dienst niet bereikbaar: de GPS-coördinaten worden toch meegestuurd
-            status.textContent = "Locatie gevonden, maar het adres niet. Typ het adres zelf (mag ook leeg blijven).";
+            statusText.textContent = "Locatie gevonden, maar het adres niet. Typ het adres zelf (mag ook leeg blijven).";
         }
     }
 
     // Maakt "Straat 12, 9000 Gent" van het antwoord van Nominatim
     function formatAddress(data) {
-        const a = data.address || {};
-        const street = [a.road, a.house_number].filter(Boolean).join(" ");
-        const city = [a.postcode, a.city || a.town || a.village || a.municipality].filter(Boolean).join(" ");
-        const short = [street, city].filter(Boolean).join(", ");
-        return (short || data.display_name || "").slice(0, 255); // max. 255 tekens, zoals in de database
+        const addressParts = data.address || {};
+        const street = [addressParts.road, addressParts.house_number].filter(Boolean).join(" ");
+        const city = [addressParts.postcode, addressParts.city || addressParts.town || addressParts.village || addressParts.municipality].filter(Boolean).join(" ");
+        const shortAddress = [street, city].filter(Boolean).join(", ");
+        return (shortAddress || data.display_name || "").slice(0, 255); // max. 255 tekens, zoals in de database
     }
 });

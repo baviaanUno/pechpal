@@ -130,7 +130,7 @@ include_once(__DIR__ . "/../templates/header.php");
                 <?php endif; ?>
             </label>
 
-            <!-- GPS-coördinaten: worden ingevuld door assets/js/locatie.js -->
+            <!-- GPS-coördinaten: worden ingevuld door assets/js/location.js -->
             <input type="hidden" name="latitude" value="<?= escape_html($old["latitude"]) ?>">
             <input type="hidden" name="longitude" value="<?= escape_html($old["longitude"]) ?>">
             <div class="stack-sm">
@@ -155,5 +155,5 @@ include_once(__DIR__ . "/../templates/header.php");
         </form>
     <?php endif; ?>
 </main>
-<script src="<?= escape_html(url("/assets/js/locatie.js")) ?>"></script>
+<script src="<?= escape_html(url("/assets/js/location.js")) ?>"></script>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>
