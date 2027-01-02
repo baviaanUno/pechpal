@@ -8,7 +8,6 @@ use PechPal\Call;
 use PechPal\CallException;
 use PechPal\Csrf;
 use PechPal\Flash;
-use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper"); // anders: {"error": "Geen toegang"} met code 403
 
@@ -24,7 +23,7 @@ if ($callId === false) {
     json(["ok" => false, "message" => "Ongeldige oproep."], 400);
 }
 
-$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanic = Auth::mechanic();
 $call = Call::findById($callId);
 if ($mechanic === null || $call === null) {
     json(["ok" => false, "message" => "Deze oproep bestaat niet."], 404);

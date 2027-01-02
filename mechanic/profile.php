@@ -3,11 +3,10 @@
 include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
-use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
-$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanic = Auth::mechanic();
 if ($mechanic === null || $mechanic->getEmail() === null) {
     throw new \Exception("Je pechverhelperprofiel kon niet worden gevonden.");
 }

@@ -4,11 +4,10 @@ include_once(__DIR__ . "/../bootstrap.php");
 
 use PechPal\Auth;
 use PechPal\Call;
-use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
-$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanic = Auth::mechanic();
 $mechanicId = $mechanic?->getId();
 if ($mechanicId === null) {
     not_found("Je pechverhelperprofiel is niet gevonden.", "/mechanic/open-calls.php", "Mijn dossier");

@@ -6,7 +6,6 @@ use PechPal\Auth;
 use PechPal\Call;
 use PechPal\Csrf;
 use PechPal\Flash;
-use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
@@ -18,7 +17,7 @@ if ($_SERVER["REQUEST_METHOD"] !== "POST") {
 Csrf::check();
 
 $callId = get_int("id");
-$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanic = Auth::mechanic();
 $mechanicId = $mechanic?->getId();
 $call = ($callId !== null && $mechanicId !== null)
     ? Call::findForMechanic($callId, $mechanicId)

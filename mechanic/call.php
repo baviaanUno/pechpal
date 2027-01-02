@@ -5,12 +5,11 @@ include_once(__DIR__ . "/../bootstrap.php");
 use PechPal\Auth;
 use PechPal\Call;
 use PechPal\Csrf;
-use PechPal\Mechanic;
 
 Auth::requireRole("pechverhelper");
 
 // Een id in de URL is maar een getal: laad enkel een oproep van deze helper of een nog open oproep
-$mechanic = Mechanic::findByAccountId(Auth::accountId());
+$mechanic = Auth::mechanic();
 $mechanicId = $mechanic?->getId();
 $callId = get_int("id");
 $call = ($mechanicId !== null && $callId !== null)
