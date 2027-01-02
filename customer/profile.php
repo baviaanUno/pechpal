@@ -10,14 +10,8 @@ use PechPal\Invoice;
 
 Auth::requireRole("klant");
 
-$customer = Auth::customer();
-if ($customer === null) {
-    throw new \Exception("Je klantprofiel kon niet worden gevonden.");
-}
+$customer = Auth::requireCustomer();
 $customerId = $customer->getId();
-if ($customerId === null) {
-    throw new \Exception("Je klantprofiel kon niet worden gevonden.");
-}
 
 $account = Account::findById($customer->getAccountId());
 if ($account === null) {
