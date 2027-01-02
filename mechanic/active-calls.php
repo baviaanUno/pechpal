@@ -30,11 +30,7 @@ include_once(__DIR__ . "/../templates/header.php");
         </div>
     <?php else: ?>
         <?php foreach ($calls as $call):
-            $location = $call->getAddress();
-            if ($location === null && $call->getLatitude() !== null && $call->getLongitude() !== null) {
-                $location = "GPS " . $call->getLatitude() . ", " . $call->getLongitude();
-            }
-            $location ??= "Geen adres beschikbaar";
+            $location = $call->getLocationText() ?? "Geen adres beschikbaar";
         ?>
             <a class="card stack-sm dossier-call"
                href="<?= escape_html(url("/mechanic/call.php?id=" . (string)$call->getId())) ?>">

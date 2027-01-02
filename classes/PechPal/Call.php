@@ -196,6 +196,28 @@ class Call implements iSaveable
         return $this->longitude;
     }
 
+    /** Waar de klant staat, als tekst: het adres, anders "GPS 50.85, 4.35", anders null (geen locatie) */
+    public function getLocationText(): ?string
+    {
+        if ($this->address !== null) {
+            return $this->address;
+        }
+        if ($this->latitude !== null && $this->longitude !== null) {
+            return "GPS " . $this->latitude . ", " . $this->longitude;
+        }
+        return null;
+    }
+
+    /** Link naar Google Maps met het adres of de GPS-coördinaten, of null als er geen locatie is */
+    public function getMapUrl(): ?string
+    {
+        $query = $this->address;
+        if ($query === null && $this->latitude !== null && $this->longitude !== null) {
+            $query = $this->latitude . "," . $this->longitude;
+        }
+        return $query === null ? null : "https://www.google.com/maps/search/?api=1&query=" . rawurlencode($query);
+    }
+
     /**
      * GPS-coördinaten uit het formulier (tekst). Allebei leeg = geen GPS.
      * Breedtegraad tussen -90 en 90, lengtegraad tussen -180 en 180.
