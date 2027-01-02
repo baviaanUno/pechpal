@@ -59,9 +59,9 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
             "email" => post("email"),
         ];
     
-        attempt($errors, "firstname", fn() => $customer->setFirstname($formValues["firstname"]));
-        attempt($errors, "lastname", fn() => $customer->setLastname($formValues["lastname"]));
-        attempt($errors, "email", fn() => $account->setEmail($formValues["email"]));
+        validate_field($errors, "firstname", fn() => $customer->setFirstname($formValues["firstname"]));
+        validate_field($errors, "lastname", fn() => $customer->setLastname($formValues["lastname"]));
+        validate_field($errors, "email", fn() => $account->setEmail($formValues["email"]));
 
         if (!$errors) {
             $conn = Db::getConnection();
@@ -90,10 +90,10 @@ include_once(__DIR__ . "/../templates/header.php");
 </header>
 <main class="content">
     <section class="profile-intro" aria-label="Klantprofiel">
-        <span class="profile-avatar" aria-hidden="true"><?= e($initials) ?></span>
+        <span class="profile-avatar" aria-hidden="true"><?= escape_html($initials) ?></span>
         <div>
-            <h2><?= e($profileFullName) ?></h2>
-            <p class="small muted">Klant sinds <?= e(fmt_date($account->getCreatedAt())) ?></p>
+            <h2><?= escape_html($profileFullName) ?></h2>
+            <p class="small muted">Klant sinds <?= escape_html(format_date($account->getCreatedAt())) ?></p>
         </div>
     </section>
 
@@ -107,23 +107,23 @@ include_once(__DIR__ . "/../templates/header.php");
                 <div class="stack-sm">
                     <label class="field">Voornaam
                         <input class="input <?= isset($errors["firstname"]) ? "is-invalid" : "" ?>" name="firstname"
-                               value="<?= e($formValues["firstname"]) ?>" maxlength="100" required>
+                               value="<?= escape_html($formValues["firstname"]) ?>" maxlength="100" required>
                         <?php if (isset($errors["firstname"])): ?>
-                            <span class="field-error"><?= e($errors["firstname"]) ?></span>
+                            <span class="field-error"><?= escape_html($errors["firstname"]) ?></span>
                         <?php endif; ?>
                     </label>
                     <label class="field">Achternaam
                         <input class="input <?= isset($errors["lastname"]) ? "is-invalid" : "" ?>" name="lastname"
-                               value="<?= e($formValues["lastname"]) ?>" maxlength="100" required>
+                               value="<?= escape_html($formValues["lastname"]) ?>" maxlength="100" required>
                         <?php if (isset($errors["lastname"])): ?>
-                            <span class="field-error"><?= e($errors["lastname"]) ?></span>
+                            <span class="field-error"><?= escape_html($errors["lastname"]) ?></span>
                         <?php endif; ?>
                     </label>
                     <label class="field">E-mail
                         <input class="input <?= isset($errors["email"]) ? "is-invalid" : "" ?>" type="email" name="email"
-                               value="<?= e($formValues["email"]) ?>" maxlength="255" required>
+                               value="<?= escape_html($formValues["email"]) ?>" maxlength="255" required>
                         <?php if (isset($errors["email"])): ?>
-                            <span class="field-error"><?= e($errors["email"]) ?></span>
+                            <span class="field-error"><?= escape_html($errors["email"]) ?></span>
                         <?php endif; ?>
                     </label>
                 </div>
@@ -132,15 +132,15 @@ include_once(__DIR__ . "/../templates/header.php");
                 <dl class="profile-details">
                     <div>
                         <dt>Voornaam</dt>
-                        <dd><?= e($customer->getFirstname()) ?></dd>
+                        <dd><?= escape_html($customer->getFirstname()) ?></dd>
                     </div>
                     <div>
                         <dt>Achternaam</dt>
-                        <dd><?= e($customer->getLastname()) ?></dd>
+                        <dd><?= escape_html($customer->getLastname()) ?></dd>
                     </div>
                     <div>
                         <dt>E-mail</dt>
-                        <dd><?= e($account->getEmail()) ?></dd>
+                        <dd><?= escape_html($account->getEmail()) ?></dd>
                     </div>
                 </dl>
                  <?php if (!$isEditing): ?>
@@ -151,7 +151,7 @@ include_once(__DIR__ . "/../templates/header.php");
     </section>
 
     <section class="card info-data" aria-label="Overige profielinformatie">
-        <a class="profile-info-row" href="<?= e(url("/klant/voertuigen.php")) ?>">
+        <a class="profile-info-row" href="<?= escape_html(url("/klant/voertuigen.php")) ?>">
             <span class="profile-info-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M5 17h14l1-5-2-5H6l-2 5 1 5Z"/><path d="M7 17v2m10-2v2"/><circle cx="7.5" cy="14.5" r="1.5"/><circle cx="16.5" cy="14.5" r="1.5"/>
@@ -159,13 +159,13 @@ include_once(__DIR__ . "/../templates/header.php");
             </span>
             <span class="profile-info-copy">
                 <span class="profile-info-title">Mijn voertuigen</span>
-                <span class="small muted"><?= e($vehicleCount . ($vehicleCount === 1 ? " voertuig" : " voertuigen")) ?></span>
+                <span class="small muted"><?= escape_html($vehicleCount . ($vehicleCount === 1 ? " voertuig" : " voertuigen")) ?></span>
             </span>
             <svg class="profile-info-chevron" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
                 <path d="m9 18 6-6-6-6"/>
             </svg>
         </a>
-        <a class="profile-info-row" href="<?= e(url("/klant/facturen.php")) ?>">
+        <a class="profile-info-row" href="<?= escape_html(url("/klant/facturen.php")) ?>">
             <span class="profile-info-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M7 3h7l4 4v14H7z"/><path d="M14 3v5h5m-9 4h4m-4 4h6"/>
@@ -173,7 +173,7 @@ include_once(__DIR__ . "/../templates/header.php");
             </span>
             <span class="profile-info-copy">
                 <span class="profile-info-title">Facturen</span>
-                <span class="small muted"><?= e($unpaidInvoiceCount === 0 ? "Geen openstaande" : $unpaidInvoiceCount . " openstaand") ?></span>
+                <span class="small muted"><?= escape_html($unpaidInvoiceCount === 0 ? "Geen openstaande" : $unpaidInvoiceCount . " openstaand") ?></span>
             </span>
             <?php if ($unpaidInvoiceCount > 0): ?>
                 <span class="badge badge-openstaand">Openstaand</span>
@@ -182,7 +182,7 @@ include_once(__DIR__ . "/../templates/header.php");
                 <path d="m9 18 6-6-6-6"/>
             </svg>
         </a>
-        <a class="profile-info-row" href="<?= e(url("/klant/voertuigen.php")) ?>">
+        <a class="profile-info-row" href="<?= escape_html(url("/klant/voertuigen.php")) ?>">
             <span class="profile-info-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2"
                  stroke-linecap="round" stroke-linejoin="round">
@@ -192,7 +192,7 @@ include_once(__DIR__ . "/../templates/header.php");
             <span class="profile-info-copy">
                 <span class="profile-info-title">Lidmaatschappen</span>
                 <span class="small muted">
-                    <?= e($activeMembershipCount === 0
+                    <?= escape_html($activeMembershipCount === 0
                         ? "Geen actieve lidmaatschappen"
                         : $activeMembershipCount . " actief") ?>
                 </span>
@@ -201,7 +201,7 @@ include_once(__DIR__ . "/../templates/header.php");
                 <path d="m9 18 6-6-6-6"/>
             </svg>
         </a>
-        <a class="profile-info-row" href="<?= e(url("/klant/wachtwoord-wijzigen.php")) ?>">
+        <a class="profile-info-row" href="<?= escape_html(url("/klant/wachtwoord-wijzigen.php")) ?>">
             <span class="profile-info-icon" aria-hidden="true">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>
@@ -216,6 +216,6 @@ include_once(__DIR__ . "/../templates/header.php");
         </a>
     </section>
 
-    <a class="btn btn-danger profile-logout" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
+    <a class="btn btn-danger profile-logout" href="<?= escape_html(url("/logout.php")) ?>">Uitloggen</a>
 </main>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

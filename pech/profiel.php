@@ -41,13 +41,13 @@ include_once(__DIR__ . "/../templates/header.php");
 <main class="content">
     <section class="profile-intro" aria-label="Pechverhelperprofiel">
         <?php if ($pictureUrl !== null): ?>
-            <img class="profile-avatar profile-avatar-image" src="<?= e($pictureUrl) ?>"
-                 alt="Foto van <?= e($mechanic->getFullName()) ?>">
+            <img class="profile-avatar profile-avatar-image" src="<?= escape_html($pictureUrl) ?>"
+                 alt="Foto van <?= escape_html($mechanic->getFullName()) ?>">
         <?php else: ?>
-            <span class="profile-avatar" aria-hidden="true"><?= e($initials) ?></span>
+            <span class="profile-avatar" aria-hidden="true"><?= escape_html($initials) ?></span>
         <?php endif; ?>
         <div>
-            <h2><?= e($mechanic->getFullName()) ?></h2>
+            <h2><?= escape_html($mechanic->getFullName()) ?></h2>
             <p class="small muted">Pechverhelper</p>
         </div>
     </section>
@@ -57,27 +57,27 @@ include_once(__DIR__ . "/../templates/header.php");
         <dl class="profile-details">
             <div>
                 <dt>Voornaam</dt>
-                <dd><?= e($firstname) ?></dd>
+                <dd><?= escape_html($firstname) ?></dd>
             </div>
             <div>
                 <dt>Achternaam</dt>
-                <dd><?= e($lastname) ?></dd>
+                <dd><?= escape_html($lastname) ?></dd>
             </div>
             <div>
                 <dt>E-mail</dt>
-                <dd><?= e($mechanic->getEmail()) ?></dd>
+                <dd><?= escape_html($mechanic->getEmail()) ?></dd>
             </div>
             <div>
                 <dt>Status</dt>
-                <dd><?= e($statusLabel) ?></dd>
+                <dd><?= escape_html($statusLabel) ?></dd>
             </div>
             <div>
                 <dt>Afgesloten oproepen</dt>
-                <dd><?= e((string)$completedCallCount) ?></dd>
+                <dd><?= escape_html((string)$completedCallCount) ?></dd>
             </div>
         </dl>
     </section>
 
-    <a class="btn btn-secondary" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
+    <a class="btn btn-secondary" href="<?= escape_html(url("/logout.php")) ?>">Uitloggen</a>
 </main>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

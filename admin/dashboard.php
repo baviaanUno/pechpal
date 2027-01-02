@@ -53,12 +53,12 @@ include_once(__DIR__ . "/../templates/header.php");
         <p class="small muted">PechPal beheer</p>
         <h1>Dashboard</h1>
     </div>
-    <a class="small" href="<?= e(url("/logout.php")) ?>">Uitloggen</a>
+    <a class="small" href="<?= escape_html(url("/logout.php")) ?>">Uitloggen</a>
 </header>
 <main class="content">
     <section class="card center" id="completed-calls"
-             data-api="<?= e(url("/api/completed_calls.php")) ?>"
-             data-login="<?= e(url("/index.php")) ?>">
+             data-api="<?= escape_html(url("/api/completed_calls.php")) ?>"
+             data-login="<?= escape_html(url("/index.php")) ?>">
         <p class="small muted">Afgehandelde oproepen</p>
         <strong id="completed-calls-count">Laden…</strong>
         <p class="small muted" id="completed-calls-status" role="status" aria-live="polite"></p>
@@ -66,19 +66,19 @@ include_once(__DIR__ . "/../templates/header.php");
 
     <div class="grid-2">
     <section class="card center" aria-label="Aantal geregistreerde klanten">
-        <strong><?= e((string) $customerCount) ?></strong>
+        <strong><?= escape_html((string) $customerCount) ?></strong>
         <p class="small muted">Klanten</p>
     </section>
     <section class="card center" aria-label="Gemiddeld aantal oproepen per klant">
-        <strong><?= e(number_format($averageCallsPerCustomer, 1, ",", ".")) ?></strong>
+        <strong><?= escape_html(number_format($averageCallsPerCustomer, 1, ",", ".")) ?></strong>
         <p class="small muted">Gem. oproepen per klant</p>
     </section>
     </div>
   
     <section class="card center" aria-label="Aantal openstaande facturen">
-        <strong><?= e((string) $unpaidInvoiceCount) ?></strong>
+        <strong><?= escape_html((string) $unpaidInvoiceCount) ?></strong>
         <p class="small muted">openstaande facturen</p>
-        <p class="small muted">Totaal verschuldigd: <?= e(euro($unpaidInvoiceTotal)) ?></p>
+        <p class="small muted">Totaal verschuldigd: <?= escape_html(euro($unpaidInvoiceTotal)) ?></p>
    
     <section class="card dashboard-performance">
         <h2>Pechverhelpers</h2>
@@ -97,21 +97,21 @@ include_once(__DIR__ . "/../templates/header.php");
                 $initials = mb_strtoupper(mb_substr($mechanic["firstname"], 0, 1) . mb_substr($mechanic["lastname"], 0, 1));
                 ?>
                 <article class="dashboard-mechanic">
-                    <span class="dashboard-initials dashboard-initials-<?= e($performer["class"]) ?>">
-                        <?= e($initials) ?>
+                    <span class="dashboard-initials dashboard-initials-<?= escape_html($performer["class"]) ?>">
+                        <?= escape_html($initials) ?>
                     </span>
                     <div class="dashboard-mechanic-info">
-                        <h3><?= e($mechanic["firstname"] . " " . $mechanic["lastname"]) ?></h3>
+                        <h3><?= escape_html($mechanic["firstname"] . " " . $mechanic["lastname"]) ?></h3>
                         <p class="muted">
-                            <?= e(number_format($mechanic["accepted_calls"], 0, ",", ".")) . ($mechanic["accepted_calls"] > 1 ? " oproepen" : " oproep") ?> aangenomen <br>
-                            <?= e(number_format($mechanic["returned_calls"], 0, ",", ".")) ?> teruggegeven
+                            <?= escape_html(number_format($mechanic["accepted_calls"], 0, ",", ".")) . ($mechanic["accepted_calls"] > 1 ? " oproepen" : " oproep") ?> aangenomen <br>
+                            <?= escape_html(number_format($mechanic["returned_calls"], 0, ",", ".")) ?> teruggegeven
                         </p>
                     </div>
-                    <span class="badge badge-<?= e($performer["class"]) ?>"><?= e($performer["label"]) ?></span>
+                    <span class="badge badge-<?= escape_html($performer["class"]) ?>"><?= escape_html($performer["label"]) ?></span>
                 </article>
             <?php endforeach; ?>
         <?php endif; ?>
     </section>
 </main>
-<script src="<?= e(url("/assets/js/completed-calls.js")) ?>"></script>
+<script src="<?= escape_html(url("/assets/js/completed-calls.js")) ?>"></script>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

@@ -38,7 +38,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
 
     $errors = $vehicle->fillFromForm($_POST); // alle setters + fouten per veld
     if (!$errors) {
-        attempt($errors, "license_plate", fn() => $vehicle->save()); // heeft al een id -> UPDATE
+        validate_field($errors, "license_plate", fn() => $vehicle->save()); // heeft al een id -> UPDATE
     }
     if (!$errors) {
         Flash::set("Voertuig " . $vehicle->getLicensePlate() . " bijgewerkt.");
@@ -58,7 +58,7 @@ $submitLabel = "Wijzigingen opslaan";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= e(url("/klant/voertuigen.php")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/klant/voertuigen.php")) ?>" aria-label="Terug">‹</a>
     <h1>Voertuig bewerken</h1>
 </header>
 <main class="content">

@@ -19,7 +19,7 @@ include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
     <h1>Mijn voertuigen</h1>
-    <a class="icon-btn icon-btn-primary" href="<?= e(url("/klant/voertuig-toevoegen.php")) ?>" aria-label="Voertuig toevoegen">
+    <a class="icon-btn icon-btn-primary" href="<?= escape_html(url("/klant/voertuig-toevoegen.php")) ?>" aria-label="Voertuig toevoegen">
         <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
     </a>
 </header>
@@ -38,11 +38,11 @@ include_once(__DIR__ . "/../templates/header.php");
         include __DIR__ . "/../templates/vehicle-card.php";
     endforeach; ?>
 
-    <a class="card-dashed" href="<?= e(url("/klant/voertuig-toevoegen.php")) ?>">+ Voertuig toevoegen</a>
+    <a class="card-dashed" href="<?= escape_html(url("/klant/voertuig-toevoegen.php")) ?>">+ Voertuig toevoegen</a>
 
     <p class="small muted">
         Enkel personenwagens, campers/mobilhomes en motors.
-        Extra voertuigen krijgen <?= e((float)$tariff->getExtraVehicleDiscountPct()) ?> % korting op het lidmaatschap.
+        Extra voertuigen krijgen <?= escape_html((float)$tariff->getExtraVehicleDiscountPct()) ?> % korting op het lidmaatschap.
     </p>
 </main>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

@@ -36,7 +36,7 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
         $errors["password_confirmation"] = "De nieuwe wachtwoorden komen niet overeen.";
     }
 
-    attempt($errors, "new_password", fn() => $account->setPassword($newPassword));
+    validate_field($errors, "new_password", fn() => $account->setPassword($newPassword));
 
     if (!$errors) {
         $account->save();
@@ -50,7 +50,7 @@ $active = "Profiel";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= e(url("/klant/profiel.php")) ?>" aria-label="Terug naar profiel">‹</a>
+    <a class="back" href="<?= escape_html(url("/klant/profiel.php")) ?>" aria-label="Terug naar profiel">‹</a>
     <h1>Wachtwoord wijzigen</h1>
 </header>
 <main class="content">
@@ -62,27 +62,27 @@ include_once(__DIR__ . "/../templates/header.php");
                        id="current-password" type="password" name="current_password"
                        autocomplete="current-password" required>
                 <?php if (isset($errors["current_password"])): ?>
-                    <span class="field-error"><?= e($errors["current_password"]) ?></span>
+                    <span class="field-error"><?= escape_html($errors["current_password"]) ?></span>
                 <?php endif; ?>
             </label>
 
             <label class="field" for="new-password">Nieuw wachtwoord
                 <input class="input <?= isset($errors["new_password"]) ? "is-invalid" : "" ?>"
                        id="new-password" type="password" name="new_password"
-                       autocomplete="new-password" minlength="<?= e((string)Account::MIN_PASSWORD_LENGTH) ?>"
-                       maxlength="<?= e((string)Account::MAX_PASSWORD_LENGTH) ?>" required>
+                       autocomplete="new-password" minlength="<?= escape_html((string)Account::MIN_PASSWORD_LENGTH) ?>"
+                       maxlength="<?= escape_html((string)Account::MAX_PASSWORD_LENGTH) ?>" required>
                 <?php if (isset($errors["new_password"])): ?>
-                    <span class="field-error"><?= e($errors["new_password"]) ?></span>
+                    <span class="field-error"><?= escape_html($errors["new_password"]) ?></span>
                 <?php endif; ?>
             </label>
 
             <label class="field" for="password-confirmation">Herhaal nieuw wachtwoord
                 <input class="input <?= isset($errors["password_confirmation"]) ? "is-invalid" : "" ?>"
                        id="password-confirmation" type="password" name="password_confirmation"
-                       autocomplete="new-password" minlength="<?= e((string)Account::MIN_PASSWORD_LENGTH) ?>"
-                       maxlength="<?= e((string)Account::MAX_PASSWORD_LENGTH) ?>" required>
+                       autocomplete="new-password" minlength="<?= escape_html((string)Account::MIN_PASSWORD_LENGTH) ?>"
+                       maxlength="<?= escape_html((string)Account::MAX_PASSWORD_LENGTH) ?>" required>
                 <?php if (isset($errors["password_confirmation"])): ?>
-                    <span class="field-error"><?= e($errors["password_confirmation"]) ?></span>
+                    <span class="field-error"><?= escape_html($errors["password_confirmation"]) ?></span>
                 <?php endif; ?>
             </label>
 

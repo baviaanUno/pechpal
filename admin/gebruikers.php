@@ -63,27 +63,27 @@ include_once(__DIR__ . "/../templates/header.php");
 </header>
 <main class="content">
     <nav class="row" aria-label="Gebruikerscategorie">
-        <a class="<?= e($tab === "klanten" ? "btn btn-primary" : "btn btn-secondary") ?>"
-           href="<?= e(url("/admin/gebruikers.php?tab=klanten&zoek=" . rawurlencode($search))) ?>"
-           aria-current="<?= e($tab === "klanten" ? "page" : "false") ?>">Klanten</a>
-        <a class="<?= e($tab === "pechverhelpers" ? "btn btn-primary" : "btn btn-secondary") ?>"
-           href="<?= e(url("/admin/gebruikers.php?tab=pechverhelpers&zoek=" . rawurlencode($search))) ?>"
-           aria-current="<?= e($tab === "pechverhelpers" ? "page" : "false") ?>">Pechverhelpers</a>
+        <a class="<?= escape_html($tab === "klanten" ? "btn btn-primary" : "btn btn-secondary") ?>"
+           href="<?= escape_html(url("/admin/gebruikers.php?tab=klanten&zoek=" . rawurlencode($search))) ?>"
+           aria-current="<?= escape_html($tab === "klanten" ? "page" : "false") ?>">Klanten</a>
+        <a class="<?= escape_html($tab === "pechverhelpers" ? "btn btn-primary" : "btn btn-secondary") ?>"
+           href="<?= escape_html(url("/admin/gebruikers.php?tab=pechverhelpers&zoek=" . rawurlencode($search))) ?>"
+           aria-current="<?= escape_html($tab === "pechverhelpers" ? "page" : "false") ?>">Pechverhelpers</a>
     </nav>
 
     <?php if ($tab === "pechverhelpers" && Auth::role() === "admin"): ?>
-        <a class="btn btn-primary" href="<?= e(url("/admin/nieuwe-pechverhelper.php")) ?>">+ Pechverhelper</a>
+        <a class="btn btn-primary" href="<?= escape_html(url("/admin/nieuwe-pechverhelper.php")) ?>">+ Pechverhelper</a>
     <?php endif; ?>
 
-    <form method="get" action="<?= e(url("/admin/gebruikers.php")) ?>">
-        <input type="hidden" name="tab" value="<?= e($tab) ?>">
-        <input class="input" type="search" name="zoek" value="<?= e($search) ?>"
+    <form method="get" action="<?= escape_html(url("/admin/gebruikers.php")) ?>">
+        <input type="hidden" name="tab" value="<?= escape_html($tab) ?>">
+        <input class="input" type="search" name="zoek" value="<?= escape_html($search) ?>"
                placeholder="Zoek op naam of e-mail" aria-label="Zoek op naam of e-mail">
     </form>
 
     <?php if ($tab === "klanten"): ?>
-        <section data-customer-calls-url="<?= e(url("/api/admin_customer_calls.php")) ?>">
-            <h2>Klanten (<?= e((string) $totalCustomers) ?>)</h2>
+        <section data-customer-calls-url="<?= escape_html(url("/api/admin_customer_calls.php")) ?>">
+            <h2>Klanten (<?= escape_html((string) $totalCustomers) ?>)</h2>
             <?php if (!$customers): ?>
                 <div class="card center">
                     <p class="small muted">Geen klanten gevonden.</p>
@@ -91,18 +91,18 @@ include_once(__DIR__ . "/../templates/header.php");
             <?php endif; ?>
 
             <?php foreach ($customers as $customer): ?>
-                <article class="card between" data-customer-id="<?= e((string) $customer["id"]) ?>">
+                <article class="card between" data-customer-id="<?= escape_html((string) $customer["id"]) ?>">
                     <div>
-                        <h3><?= e($customer["firstname"] . " " . $customer["lastname"]) ?></h3>
-                        <p class="small muted"><?= e($customer["email"]) ?></p>
+                        <h3><?= escape_html($customer["firstname"] . " " . $customer["lastname"]) ?></h3>
+                        <p class="small muted"><?= escape_html($customer["email"]) ?></p>
                     </div>
-                    <span class="small muted">Oproepen: <span data-call-count><?= e((string) $customer["call_count"]) ?></span></span>
+                    <span class="small muted">Oproepen: <span data-call-count><?= escape_html((string) $customer["call_count"]) ?></span></span>
                 </article>
             <?php endforeach; ?>
         </section>
-        <script src="<?= e(url("/assets/js/customer-calls.js")) ?>"></script>
+        <script src="<?= escape_html(url("/assets/js/customer-calls.js")) ?>"></script>
     <?php else: ?>
-        <h2>Pechverhelpers (<?= e((string) count($mechanics)) ?>)</h2>
+        <h2>Pechverhelpers (<?= escape_html((string) count($mechanics)) ?>)</h2>
         <?php if (!$mechanics): ?>
             <div class="card center">
                 <p class="small muted">Geen pechverhelpers gevonden.</p>
@@ -124,26 +124,26 @@ include_once(__DIR__ . "/../templates/header.php");
         <?php foreach ($mechanics as $mechanic): ?>
             <article class="card between">
                 <div>
-                    <h3><?= e($mechanic["firstname"] . " " . $mechanic["lastname"]) ?></h3>
-                    <p class="small muted"><?= e($mechanic["email"]) ?></p>
+                    <h3><?= escape_html($mechanic["firstname"] . " " . $mechanic["lastname"]) ?></h3>
+                    <p class="small muted"><?= escape_html($mechanic["email"]) ?></p>
                 </div>
                 <div>
                     <span class="small muted">
-                        <?= e((string) $mechanic["completed_call_count"]) ?> afgehandelde oproepen
+                        <?= escape_html((string) $mechanic["completed_call_count"]) ?> afgehandelde oproepen
                     </span>
-                    <span class="badge <?= e($statusBadgeClasses[$mechanic["status"]] ?? "") ?>">
-                        <?= e($statusLabels[$mechanic["status"]] ?? "Onbekend") ?>
+                    <span class="badge <?= escape_html($statusBadgeClasses[$mechanic["status"]] ?? "") ?>">
+                        <?= escape_html($statusLabels[$mechanic["status"]] ?? "Onbekend") ?>
                     </span>
                     <?php if (!$mechanic["active"]): ?>
                         <span class="badge badge-geannuleerd">Inactief</span>
                     <?php endif; ?>
                 </div>
                 <?php if (Auth::role() === "admin"): ?>
-                    <form method="post" action="<?= e(url("/admin/gebruikers.php?id=" . rawurlencode((string) $mechanic["id"]))) ?>">
+                    <form method="post" action="<?= escape_html(url("/admin/gebruikers.php?id=" . rawurlencode((string) $mechanic["id"]))) ?>">
                         <?= Csrf::field() ?>
                         <button class="btn btn-secondary" type="submit"
-                                name="action" value="<?= e($mechanic["active"] ? "deactivate" : "activate") ?>">
-                            <?= e($mechanic["active"] ? "Deactiveren" : "Activeren") ?>
+                                name="action" value="<?= escape_html($mechanic["active"] ? "deactivate" : "activate") ?>">
+                            <?= escape_html($mechanic["active"] ? "Deactiveren" : "Activeren") ?>
                         </button>
                     </form>
                 <?php endif; ?>

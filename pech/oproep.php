@@ -34,40 +34,40 @@ $active = "Oproepen";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= e(url("/pech/oproepen.php")) ?>" aria-label="Terug">‹</a>
-    <h1>Oproep #<?= e((string)$call->getId()) ?></h1>
-    <span class="badge badge-<?= e($call->getStatus()) ?>"><?= e($call->getStatusLabel()) ?></span>
+    <a class="back" href="<?= escape_html(url("/pech/oproepen.php")) ?>" aria-label="Terug">‹</a>
+    <h1>Oproep #<?= escape_html((string)$call->getId()) ?></h1>
+    <span class="badge badge-<?= escape_html($call->getStatus()) ?>"><?= escape_html($call->getStatusLabel()) ?></span>
 </header>
 <main class="content">
     <section class="card stack-sm">
         <h2>Probleem</h2>
-        <p class="small"><?= e($call->getDescription()) ?></p>
-        <p class="small muted">Aangevraagd op <?= e(fmt_datetime($call->getTimeRequested())) ?></p>
+        <p class="small"><?= escape_html($call->getDescription()) ?></p>
+        <p class="small muted">Aangevraagd op <?= escape_html(format_datetime($call->getTimeRequested())) ?></p>
         <?php if ($mapUrl !== null): ?>
             <p class="small">
-                <a href="<?= e($mapUrl) ?>" target="_blank" rel="noopener noreferrer">
-                    <?= e($location) ?> · Open in Google Maps
+                <a href="<?= escape_html($mapUrl) ?>" target="_blank" rel="noopener noreferrer">
+                    <?= escape_html($location) ?> · Open in Google Maps
                 </a>
             </p>
         <?php else: ?>
             <p class="small muted">Geen adres of GPS-locatie beschikbaar.</p>
         <?php endif; ?>
         <?php if ($call->getTimeAccepted() !== null): ?>
-            <p class="small muted">Aangenomen op <?= e(fmt_datetime($call->getTimeAccepted())) ?></p>
+            <p class="small muted">Aangenomen op <?= escape_html(format_datetime($call->getTimeAccepted())) ?></p>
         <?php endif; ?>
     </section>
 
     <section class="card stack-sm">
         <h2>Voertuig</h2>
-        <span class="plate"><?= e($call->getLicensePlate()) ?></span>
-        <h3><?= e($call->getVehicleName()) ?></h3>
-        <div class="between small"><span class="muted">Brandstof</span><strong><?= e($call->getVehicleFuelLabel()) ?></strong></div>
-        <div class="between small"><span class="muted">Type</span><strong><?= e($call->getVehicleTypeLabel()) ?></strong></div>
+        <span class="plate"><?= escape_html($call->getLicensePlate()) ?></span>
+        <h3><?= escape_html($call->getVehicleName()) ?></h3>
+        <div class="between small"><span class="muted">Brandstof</span><strong><?= escape_html($call->getVehicleFuelLabel()) ?></strong></div>
+        <div class="between small"><span class="muted">Type</span><strong><?= escape_html($call->getVehicleTypeLabel()) ?></strong></div>
     </section>
 
     <section class="card stack-sm">
         <h2>Klant</h2>
-        <p><?= e($call->getCustomerName()) ?></p>
+        <p><?= escape_html($call->getCustomerName()) ?></p>
     </section>
 
     <?php if ($call->getStatus() === "open"): ?>
@@ -79,7 +79,7 @@ include_once(__DIR__ . "/../templates/header.php");
         <section class="stack-sm">
             <form class="stack-sm" method="post" enctype="multipart/form-data"
                   id="close-call-form"
-                  action="<?= e(url("/pech/oproep-afsluiten.php?id=" . (string)$call->getId())) ?>">
+                  action="<?= escape_html(url("/pech/oproep-afsluiten.php?id=" . (string)$call->getId())) ?>">
                 <?= Csrf::field() ?>
                 <div class="field">
                     <label for="closure-picture">Foto van de herstelling</label>
@@ -108,7 +108,7 @@ include_once(__DIR__ . "/../templates/header.php");
                 <button class="btn btn-primary" type="submit">Afsluiten</button>
             </form>
             <form class="stack-sm" method="post"
-                  action="<?= e(url("/pech/oproep-annuleren.php?id=" . (string)$call->getId())) ?>"
+                  action="<?= escape_html(url("/pech/oproep-annuleren.php?id=" . (string)$call->getId())) ?>"
                   onsubmit="return confirm('Weet je zeker dat je deze oproep wilt annuleren en teruggeven aan de open oproepen?');">
                 <?= Csrf::field() ?>
                 <label class="field" for="return-reason">
@@ -121,5 +121,5 @@ include_once(__DIR__ . "/../templates/header.php");
         </section>
     <?php endif; ?>
 </main>
-<script src="<?= e(url("/assets/js/close-call.js")) ?>" defer></script>
+<script src="<?= escape_html(url("/assets/js/close-call.js")) ?>" defer></script>
 <?php include_once(__DIR__ . "/../templates/footer.php"); ?>

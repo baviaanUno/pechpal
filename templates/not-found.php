@@ -6,9 +6,9 @@
  */
 ?>
 <header class="header">
-    <a class="back" href="<?= e(url($backPath)) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url($backPath)) ?>" aria-label="Terug">‹</a>
     <h1>Niet gevonden</h1>
 </header>
 <main class="content">
-    <p class="muted"><?= e($message) ?></p>
+    <p class="muted"><?= escape_html($message) ?></p>
 </main>

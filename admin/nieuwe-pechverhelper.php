@@ -20,10 +20,10 @@ if ($_SERVER["REQUEST_METHOD"] === "POST") {
     $account = new Account();
     $mechanic = new Mechanic();
 
-    attempt($errors, "firstname", fn() => $mechanic->setFirstname(post("firstname")));
-    attempt($errors, "lastname", fn() => $mechanic->setLastname(post("lastname")));
-    attempt($errors, "email", fn() => $account->setEmail(post("email")));
-    attempt($errors, "password", fn() => $account->setPassword(post("password")));
+    validate_field($errors, "firstname", fn() => $mechanic->setFirstname(post("firstname")));
+    validate_field($errors, "lastname", fn() => $mechanic->setLastname(post("lastname")));
+    validate_field($errors, "email", fn() => $account->setEmail(post("email")));
+    validate_field($errors, "password", fn() => $account->setPassword(post("password")));
     if (post("password") !== post("password_repeat")) {
         $errors["password_repeat"] = "De wachtwoorden zijn niet gelijk.";
     }
@@ -40,26 +40,26 @@ $active = "Gebruikers";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= e(url("/admin/gebruikers.php?tab=pechverhelpers")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/admin/gebruikers.php?tab=pechverhelpers")) ?>" aria-label="Terug">‹</a>
     <h1>Nieuwe pechverhelper</h1>
 </header>
 <main class="content">
     <?php foreach ($errors as $error): ?>
-        <div class="alert alert-danger"><?= e($error) ?></div>
+        <div class="alert alert-danger"><?= escape_html($error) ?></div>
     <?php endforeach; ?>
 
     <form method="post" class="stack">
         <?= Csrf::field() ?>
         <div class="row">
             <label class="field">Voornaam
-                <input class="input" name="firstname" value="<?= e($old["firstname"]) ?>" maxlength="100" required>
+                <input class="input" name="firstname" value="<?= escape_html($old["firstname"]) ?>" maxlength="100" required>
             </label>
             <label class="field">Achternaam
-                <input class="input" name="lastname" value="<?= e($old["lastname"]) ?>" maxlength="100" required>
+                <input class="input" name="lastname" value="<?= escape_html($old["lastname"]) ?>" maxlength="100" required>
             </label>
         </div>
         <label class="field">E-mail
-            <input class="input" type="email" name="email" value="<?= e($old["email"]) ?>" maxlength="255" required>
+            <input class="input" type="email" name="email" value="<?= escape_html($old["email"]) ?>" maxlength="255" required>
         </label>
         <label class="field">Tijdelijk wachtwoord
             <input class="input" type="password" name="password" minlength="8" maxlength="72" required

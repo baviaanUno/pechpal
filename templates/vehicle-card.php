@@ -11,7 +11,7 @@ $percent = min(100, (int)round($used / max(1, $maxCalls) * 100));
 ?>
 <article class="card stack-sm">
     <div class="between">
-        <span class="plate"><?= e($vehicle->getLicensePlate()) ?></span>
+        <span class="plate"><?= escape_html($vehicle->getLicensePlate()) ?></span>
         <?php if ($vehicle->hasActiveSubscription()): ?>
             <span class="badge badge-afgesloten">Actief</span>
         <?php elseif ($vehicle->getLastEndDate() !== null): ?>
@@ -23,11 +23,11 @@ $percent = min(100, (int)round($used / max(1, $maxCalls) * 100));
 
     <div class="between">
         <div>
-            <h3><?= e($vehicle->getBrand() . " " . $vehicle->getModel()) ?></h3>
-            <p class="small muted"><?= e($vehicle->getTypeLabel() . " · " . $vehicle->getFuelLabel()) ?></p>
+            <h3><?= escape_html($vehicle->getBrand() . " " . $vehicle->getModel()) ?></h3>
+            <p class="small muted"><?= escape_html($vehicle->getTypeLabel() . " · " . $vehicle->getFuelLabel()) ?></p>
         </div>
         <?php if (!empty($showEdit)): ?>
-            <a class="icon-btn" href="<?= e(url("/klant/voertuig-bewerken.php?id=" . $vehicle->getId())) ?>" aria-label="Voertuig bewerken">
+            <a class="icon-btn" href="<?= escape_html(url("/klant/voertuig-bewerken.php?id=" . $vehicle->getId())) ?>" aria-label="Voertuig bewerken">
                 <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
             </a>
         <?php endif; ?>
@@ -38,32 +38,32 @@ $percent = min(100, (int)round($used / max(1, $maxCalls) * 100));
     <?php if ($vehicle->hasActiveSubscription()): ?>
         <div class="between small">
             <span class="muted">Lidmaatschap tot</span>
-            <strong><?= e(fmt_date($vehicle->getEndDate())) ?></strong>
+            <strong><?= escape_html(format_date($vehicle->getEndDate())) ?></strong>
         </div>
         <div class="between small">
             <span class="muted">Oproepen dit jaar</span>
-            <strong><?= e($used . " / " . $maxCalls) ?></strong>
+            <strong><?= escape_html($used . " / " . $maxCalls) ?></strong>
         </div>
-        <div class="progress" role="progressbar" aria-valuenow="<?= e($used) ?>" aria-valuemin="0" aria-valuemax="<?= e($maxCalls) ?>">
-            <span style="width: <?= e($percent) ?>%" class="<?= $used >= $maxCalls ? "full" : "" ?>"></span>
+        <div class="progress" role="progressbar" aria-valuenow="<?= escape_html($used) ?>" aria-valuemin="0" aria-valuemax="<?= escape_html($maxCalls) ?>">
+            <span style="width: <?= escape_html($percent) ?>%" class="<?= $used >= $maxCalls ? "full" : "" ?>"></span>
         </div>
     <?php else: ?>
         <?php if ($vehicle->getLastEndDate() !== null): ?>
             <div class="between small">
                 <span class="muted">Lidmaatschap verlopen op</span>
-                <strong class="text-danger"><?= e(fmt_date($vehicle->getLastEndDate())) ?></strong>
+                <strong class="text-danger"><?= escape_html(format_date($vehicle->getLastEndDate())) ?></strong>
             </div>
         <?php endif; ?>
         <?php if ($price !== null): ?>
             <div class="between small">
                 <span class="muted">Nieuw lidmaatschap</span>
                 <strong>
-                    <?= e(euro($price["excl"])) ?> excl. btw
-                    <?php if ($price["discount_pct"] > 0): ?>(−<?= e((float)$price["discount_pct"]) ?> %)<?php endif; ?>
+                    <?= escape_html(euro($price["excl"])) ?> excl. btw
+                    <?php if ($price["discount_pct"] > 0): ?>(−<?= escape_html((float)$price["discount_pct"]) ?> %)<?php endif; ?>
                 </strong>
             </div>
         <?php endif; ?>
-        <a class="btn btn-primary" href="<?= e(url("/klant/lidmaatschap.php?vehicle=" . $vehicle->getId())) ?>">
+        <a class="btn btn-primary" href="<?= escape_html(url("/klant/lidmaatschap.php?vehicle=" . $vehicle->getId())) ?>">
             <?= $vehicle->getLastEndDate() !== null ? "Lidmaatschap verlengen" : "Lidmaatschap kopen" ?>
         </a>
     <?php endif; ?>

@@ -2,13 +2,13 @@
 // Kleine hulpfuncties die we op elke pagina gebruiken.
 
 /**
- * OUTPUT-ESCAPING: e() is onze korte naam voor htmlspecialchars().
+ * OUTPUT-ESCAPING: escape_html() maakt tekst veilig om in HTML te tonen (met htmlspecialchars()).
  * Elke waarde die we in HTML tonen (invoer van gebruikers, waarden uit de database, foutmeldingen, links)
  * gaat door deze functie. Zo worden < > & " ' omgezet naar &lt; &gt; &amp; &quot; &#039;
  * en kan niemand HTML of JavaScript in een pagina binnensmokkelen (XSS).
- * Gebruik in een pagina: <?= e($vehicle->getBrand()) ?>
+ * Gebruik in een pagina: <?= escape_html($vehicle->getBrand()) ?>
  */
-function e(?string $value): string
+function escape_html(?string $value): string
 {
     return htmlspecialchars($value ?? "", ENT_QUOTES, "UTF-8");
 }
@@ -59,13 +59,13 @@ function euro(float $amount): string
 }
 
 /** Datum uit de database als tekst: "2027-03-14" -> "14/03/2027" */
-function fmt_date(?string $date): string
+function format_date(?string $date): string
 {
     return $date ? date("d/m/Y", strtotime($date)) : "";
 }
 
 /** Datum + uur uit de database als tekst: "2026-12-06 14:05:00" -> "06/12/2026 14:05" */
-function fmt_datetime(?string $datetime): string
+function format_datetime(?string $datetime): string
 {
     return $datetime ? date("d/m/Y H:i", strtotime($datetime)) : "";
 }
@@ -88,10 +88,10 @@ function get_int(string $key): ?int
 }
 
 /**
- * Voert een setter uit en bewaart de foutmelding bij het juiste veld.
- * Voorbeeld: attempt($errors, "email", fn() => $account->setEmail(post("email")));
+ * Valideert één formulierveld: voert de setter uit en bewaart de foutmelding bij dat veld.
+ * Voorbeeld: validate_field($errors, "email", fn() => $account->setEmail(post("email")));
  */
-function attempt(array &$errors, string $field, callable $setter): void
+function validate_field(array &$errors, string $field, callable $setter): void
 {
     try {
         $setter();

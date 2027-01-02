@@ -57,29 +57,29 @@ $active = "Voertuigen";
 include_once(__DIR__ . "/../templates/header.php");
 ?>
 <header class="header">
-    <a class="back" href="<?= e(url("/klant/voertuigen.php")) ?>" aria-label="Terug">‹</a>
+    <a class="back" href="<?= escape_html(url("/klant/voertuigen.php")) ?>" aria-label="Terug">‹</a>
     <h1>Lidmaatschap</h1>
 </header>
 <main class="content">
     <?php if ($error !== null): ?>
-        <div class="alert alert-danger"><?= e($error) ?></div>
+        <div class="alert alert-danger"><?= escape_html($error) ?></div>
     <?php endif; ?>
 
     <section class="card stack-sm">
-        <span class="plate"><?= e($vehicle->getLicensePlate()) ?></span>
-        <h3><?= e($vehicle->getBrand() . " " . $vehicle->getModel()) ?></h3>
-        <p class="small muted"><?= e($vehicle->getTypeLabel() . " · " . $vehicle->getFuelLabel()) ?></p>
+        <span class="plate"><?= escape_html($vehicle->getLicensePlate()) ?></span>
+        <h3><?= escape_html($vehicle->getBrand() . " " . $vehicle->getModel()) ?></h3>
+        <p class="small muted"><?= escape_html($vehicle->getTypeLabel() . " · " . $vehicle->getFuelLabel()) ?></p>
     </section>
 
     <?php if ($vehicle->hasActiveSubscription()): ?>
         <div class="alert alert-success">
-            Dit voertuig heeft al een actief lidmaatschap tot <?= e(fmt_date($vehicle->getEndDate())) ?>.
+            Dit voertuig heeft al een actief lidmaatschap tot <?= escape_html(format_date($vehicle->getEndDate())) ?>.
         </div>
     <?php else: ?>
         <section class="card card-navy stack-sm">
             <p class="small">Pechhulp voor 1 jaar</p>
-            <p class="display"><?= e(euro($price["incl"])) ?></p>
-            <p class="small">incl. <?= e((float)$price["vat_pct"]) ?> % btw</p>
+            <p class="display"><?= escape_html(euro($price["incl"])) ?></p>
+            <p class="small">incl. <?= escape_html((float)$price["vat_pct"]) ?> % btw</p>
         </section>
 
         <section class="card stack-sm">
@@ -89,32 +89,32 @@ include_once(__DIR__ . "/../templates/header.php");
             </div>
             <div class="between small">
                 <span class="muted">Lidmaatschap</span>
-                <strong><?= e(euro($tariff->getMembershipPrice())) ?></strong>
+                <strong><?= escape_html(euro($tariff->getMembershipPrice())) ?></strong>
             </div>
             <?php if ($price["discount_pct"] > 0): ?>
                 <div class="between small">
-                    <span class="muted">Korting extra voertuig (−<?= e((float)$price["discount_pct"]) ?> %)</span>
-                    <strong>−<?= e(euro($tariff->getMembershipPrice() - $price["excl"])) ?></strong>
+                    <span class="muted">Korting extra voertuig (−<?= escape_html((float)$price["discount_pct"]) ?> %)</span>
+                    <strong>−<?= escape_html(euro($tariff->getMembershipPrice() - $price["excl"])) ?></strong>
                 </div>
             <?php endif; ?>
             <div class="between small">
                 <span class="muted">Totaal excl. btw</span>
-                <strong><?= e(euro($price["excl"])) ?></strong>
+                <strong><?= escape_html(euro($price["excl"])) ?></strong>
             </div>
             <div class="between small">
-                <span class="muted">Btw <?= e((float)$price["vat_pct"]) ?> %</span>
-                <strong><?= e(euro($price["incl"] - $price["excl"])) ?></strong>
+                <span class="muted">Btw <?= escape_html((float)$price["vat_pct"]) ?> %</span>
+                <strong><?= escape_html(euro($price["incl"] - $price["excl"])) ?></strong>
             </div>
             <hr class="divider">
             <div class="between">
                 <strong>Te betalen</strong>
-                <strong><?= e(euro($price["incl"])) ?></strong>
+                <strong><?= escape_html(euro($price["incl"])) ?></strong>
             </div>
         </section>
 
         <section class="card card-orange small">
-            Inbegrepen: <?= e($tariff->getMaxCallsPerYear()) ?> oproepen per jaar.
-            Elke extra oproep kost <?= e(euro($tariff->getExtraCallPrice())) ?> excl. btw.
+            Inbegrepen: <?= escape_html($tariff->getMaxCallsPerYear()) ?> oproepen per jaar.
+            Elke extra oproep kost <?= escape_html(euro($tariff->getExtraCallPrice())) ?> excl. btw.
         </section>
 
     <?php endif; ?>
@@ -123,15 +123,15 @@ include_once(__DIR__ . "/../templates/header.php");
         <div class="alert alert-warning">
             Er staat al een openstaande factuur klaar voor dit voertuig. Het lidmaatschap wordt actief na betaling.
         </div>
-        <a class="btn btn-secondary" href="<?= e(url("/klant/facturen.php")) ?>">Naar openstaande facturen</a>
+        <a class="btn btn-secondary" href="<?= escape_html(url("/klant/facturen.php")) ?>">Naar openstaande facturen</a>
     <?php endif; ?>
 
     <?php if (!$vehicle->hasActiveSubscription() && !$hasUnpaidMembershipRequest): ?>
-        <form method="post" onsubmit="return confirm('Lidmaatschap aanvragen voor <?= e(euro($price["incl"])) ?>?');">
+        <form method="post" onsubmit="return confirm('Lidmaatschap aanvragen voor <?= escape_html(euro($price["incl"])) ?>?');">
             <?= Csrf::field() ?>
             <input type="hidden" name="action" value="request">
             <button class="btn btn-primary" type="submit">
-                Lidmaatschap aanvragen · <?= e(euro($price["incl"])) ?>
+                Lidmaatschap aanvragen · <?= escape_html(euro($price["incl"])) ?>
             </button>
         </form>
         <p class="small muted center">Je ontvangt een openstaande factuur. De dekking start pas na betaling.</p>
